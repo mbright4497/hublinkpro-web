@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
+import { grantPro, emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin | HubLinkPro", robots: { index: false } };
@@ -136,6 +136,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Give a friend a code. They enter it on their dashboard and get Pro free for the months you set. It returns to Free on its own when the time is up.</p>
         {mailed === "sent" && <p className="note ok">Email sent from support@hublinkpro.com. Check Email delivery below.</p>}
         {mailed === "failed" && <p className="note">The email didn&apos;t send.{why ? ` Reason: ${why}` : ""} Check Email delivery below.</p>}
+        {mailed === "nocode" && <p className="note">Make or turn on a founding code first. It sets how long Pro stays free.</p>}
         {mailed === "invalid" && <p className="note">Enter a valid email, and the code must be on.</p>}
         {codeMsg === "made" && <p className="note ok">Code created: <strong>{newCode}</strong></p>}
         {codeMsg === "dup" && <p className="note">That code already exists. Pick another.</p>}
@@ -270,6 +271,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <input type="hidden" name="id" value={s.channel_id} />
                     <input name="first_name" placeholder="First name" aria-label="First name" style={{ width: 120 }} />
                     <button className="btn-ghost" type="submit">Email: you&apos;re set up</button>
+                  </form>
+                )}
+                {s.channel_id && s.tier === "free" && (
+                  <form action={grantPro}>
+                    <input type="hidden" name="id" value={s.channel_id} />
+                    <button className="btn-ghost" type="submit">Give Pro free (emails them)</button>
                   </form>
                 )}
                 {s.channel_id && s.status !== "live" && (
