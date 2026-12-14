@@ -144,6 +144,41 @@ export default async function ChannelPage({
     slotDays = [...map.entries()].map(([key, slots]) => ({ key, slots }));
   }
 
+  const requestBlock = (
+    <>
+            {sp.requested ? (
+              <p className="note ok">Sent. {c.name} will contact you at the number you gave.</p>
+            ) : (
+              <form action={requestBooking}>
+                {sp.reqerror && <p className="note">Add your name and a phone number (and a valid email if you give one).</p>}
+                <input type="hidden" name="slug" value={c.slug} />
+                <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
+                  <label>Leave this empty<input name="company_site" tabIndex={-1} autoComplete="off" /></label>
+                </div>
+                <div className="field"><label htmlFor="bk-name">Your name</label><input id="bk-name" name="name" required maxLength={120} autoComplete="name" /></div>
+                <div className="field"><label htmlFor="bk-phone">Phone</label><input id="bk-phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" /></div>
+                <div className="field"><label htmlFor="bk-email">Email (optional)</label><input id="bk-email" name="email" type="email" maxLength={200} autoComplete="email" /></div>
+                {c.services?.length > 0 && (
+                  <div className="field">
+                    <label htmlFor="bk-service">What do you need?</label>
+                    <select id="bk-service" name="service" defaultValue="">
+                      <option value="">Choose a service</option>
+                      {c.services.map((s: string) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                )}
+                <div className="field"><label htmlFor="bk-time">Best day or time (optional)</label><input id="bk-time" name="preferred_time" maxLength={200} placeholder="Saturday morning" /></div>
+                <div className="field"><label htmlFor="bk-msg">Tell them about the job (optional)</label><textarea id="bk-msg" name="message" rows={3} maxLength={2000} /></div>
+                <label className="consent">
+                  <input type="checkbox" name="sms_consent" />
+                  <span>I agree to receive text messages about this request from the business and from HubLinkPro on its behalf. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. <a href="/sms">SMS terms</a> · <a href="/privacy">Privacy</a></span>
+                </label>
+                <button className="btn-primary" type="submit">Send request</button>
+              </form>
+            )}
+    </>
+  );
+
   return (
     <>
       {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
@@ -178,8 +213,11 @@ export default async function ChannelPage({
         )}
 
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "0 0 28px" }}>
+          {c.slug === "hublinkpro" && (
+            <Link href="/dashboard" className="btn-primary">Get your free Channel</Link>
+          )}
           {c.status === "live" && (
-            <a href="#book" className="btn-primary">{bookable ? "📅 Book a time" : "📅 Request a booking"}</a>
+            <a href="#book" className={c.slug === "hublinkpro" ? "btn-ghost" : "btn-primary"}>{bookable ? "📅 Book a time" : "📅 Request a booking"}</a>
           )}
           {c.booking_url && (
             <a href={c.booking_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">🗓 Their calendar</a>
@@ -241,7 +279,24 @@ export default async function ChannelPage({
           </div>
         )}
 
-        <WorkGallery items={work} name={c.name} heading={c.slug === "hublinkpro" ? "See what HubLinkPro does" : "Our work"} nextUp={c.slug === "hublinkpro" ? "Next video coming soon" : undefined} adder={isOwner && user ? { userId: user.id, action: addPortfolioItem } : undefined} />
+        {c.slug === "hublinkpro" && (
+          <section className="bookbox" aria-label="Free and Pro" style={{ marginTop: 4 }}>
+            <h2 style={{ fontSize: 20, marginTop: 0 }}>Every business starts free</h2>
+            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+              <div>
+                <b>Free</b>
+                <div className="chips"><span>Your own Channel page</span><span>QR code</span><span>Call and Book buttons</span><span>3 photos or videos</span></div>
+              </div>
+              <div>
+                <b>Pro</b>
+                <div className="chips"><span>Unlimited photos and videos</span><span>Link, an AI assistant on your page</span><span>Emergency call answering</span><span>Verified Pro label</span></div>
+              </div>
+            </div>
+            <p style={{ margin: "16px 0 0" }}><Link href="/dashboard" className="btn-primary">Get your free Channel</Link></p>
+          </section>
+        )}
+
+        <WorkGallery items={work} name={c.name} heading={c.slug === "hublinkpro" ? "See what HubLinkPro does" : "Our work"} adder={isOwner && user ? { userId: user.id, action: addPortfolioItem } : undefined} />
 
         {reels.length > 0 && (
           <>
@@ -286,36 +341,16 @@ export default async function ChannelPage({
 
         {c.status === "live" && !sp.booked && (
           <section id={bookable ? "request" : "book"} className="bookbox">
-            <h2 style={{ fontSize: 20, marginTop: 0 }}>{bookable ? "Or send a request instead" : "Request a booking"}</h2>
-            {sp.requested ? (
-              <p className="note ok">Sent. {c.name} will contact you at the number you gave.</p>
+            {bookable ? (
+              <details open={Boolean(sp.requested || sp.reqerror)}>
+                <summary style={{ fontSize: 18, fontWeight: 700, cursor: "pointer" }}>Don&apos;t see a time that works? Send a request instead</summary>
+                <div style={{ marginTop: 14 }}>{requestBlock}</div>
+              </details>
             ) : (
-              <form action={requestBooking}>
-                {sp.reqerror && <p className="note">Add your name and a phone number (and a valid email if you give one).</p>}
-                <input type="hidden" name="slug" value={c.slug} />
-                <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
-                  <label>Leave this empty<input name="company_site" tabIndex={-1} autoComplete="off" /></label>
-                </div>
-                <div className="field"><label htmlFor="bk-name">Your name</label><input id="bk-name" name="name" required maxLength={120} autoComplete="name" /></div>
-                <div className="field"><label htmlFor="bk-phone">Phone</label><input id="bk-phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" /></div>
-                <div className="field"><label htmlFor="bk-email">Email (optional)</label><input id="bk-email" name="email" type="email" maxLength={200} autoComplete="email" /></div>
-                {c.services?.length > 0 && (
-                  <div className="field">
-                    <label htmlFor="bk-service">What do you need?</label>
-                    <select id="bk-service" name="service" defaultValue="">
-                      <option value="">Choose a service</option>
-                      {c.services.map((s: string) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                )}
-                <div className="field"><label htmlFor="bk-time">Best day or time (optional)</label><input id="bk-time" name="preferred_time" maxLength={200} placeholder="Saturday morning" /></div>
-                <div className="field"><label htmlFor="bk-msg">Tell them about the job (optional)</label><textarea id="bk-msg" name="message" rows={3} maxLength={2000} /></div>
-                <label className="consent">
-                  <input type="checkbox" name="sms_consent" />
-                  <span>I agree to receive text messages about this request from the business and from HubLinkPro on its behalf. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. <a href="/sms">SMS terms</a> · <a href="/privacy">Privacy</a></span>
-                </label>
-                <button className="btn-primary" type="submit">Send request</button>
-              </form>
+              <>
+                <h2 style={{ fontSize: 20, marginTop: 0 }}>Request a booking</h2>
+                {requestBlock}
+              </>
             )}
           </section>
         )}
