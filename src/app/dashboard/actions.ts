@@ -12,6 +12,7 @@ import { bgAllowed } from "@/lib/background";
 import { SOS_CATEGORIES } from "@/lib/sos-categories";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseServices, starterCopy } from "@/lib/starter";
+import { notifyChannelEvent } from "@/lib/owner-emails";
 
 const SMS_CONSENT_TEXT =
   "I agree to receive text messages from HubLinkPro about my Channel, my leads, and my account. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.";
@@ -116,6 +117,7 @@ export async function saveChannel(formData: FormData) {
   const wantsReview = intent === "submit";
   const status = wantsReview && (!current || current.status === "draft") ? "pending" : undefined;
 
+  let savedId = current?.id ?? null;
   if (current) {
     const { error } = await supabase
       .from("channels")
@@ -124,11 +126,16 @@ export async function saveChannel(formData: FormData) {
     if (error) redirect("/dashboard?error=save");
   } else {
     const slug = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
-    const { error } = await supabase
+    const { data: made, error } = await supabase
       .from("channels")
-      .insert({ ...fields, ...accentField, ...bgField, ...consentFields, owner_id: user.id, slug, status: status ?? "draft" });
+      .insert({ ...fields, ...accentField, ...bgField, ...consentFields, owner_id: user.id, slug, status: status ?? "draft" })
+      .select("id")
+      .single();
     if (error) redirect("/dashboard?error=save");
+    savedId = made?.id ?? null;
   }
+
+  if (status === "pending" && savedId) await notifyChannelEvent("submitted", savedId);
 
   // Best-effort lead hand-off to GHL when a Channel is submitted. Never blocks the owner.
   if (status === "pending" && process.env.HLP_INTAKE_WEBHOOK_URL) {
@@ -203,6 +210,7 @@ export async function publishChannel() {
   if (!ch.name?.trim() || !ch.network_id) redirect("/dashboard?tab=look&error=publish");
   const { error } = await supabase.from("channels").update({ status: "pending" }).eq("id", ch.id);
   if (error) redirect("/dashboard?error=save");
+  await notifyChannelEvent("submitted", ch.id);
   revalidatePath("/dashboard");
   redirect("/dashboard?submitted=1");
 }
@@ -268,6 +276,10 @@ export async function redeemCode(formData: FormData) {
   // The database checks the code, the limits, and who you are. Nothing here can grant Pro by itself.
   const { data, error } = await supabase.rpc("redeem_promo", { p_code: code });
   const result = error ? "error" : String(data ?? "error");
+  if (result === "ok") {
+    const { data: ch } = await supabase.from("channels").select("id").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
+    if (ch) await notifyChannelEvent("pro", ch.id);
+  }
   revalidatePath("/dashboard");
   redirect(`/dashboard?code=${encodeURIComponent(result)}#plan`);
 }

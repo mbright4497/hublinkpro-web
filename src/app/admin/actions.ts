@@ -6,6 +6,7 @@ import { randomInt } from "node:crypto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { toE164 } from "@/lib/twilio";
+import { notifyChannelEvent } from "@/lib/owner-emails";
 
 export async function setChannelStatus(formData: FormData) {
   const supabase = await supabaseServer();
@@ -15,7 +16,29 @@ export async function setChannelStatus(formData: FormData) {
   const status = String(formData.get("status"));
   if (!id || !["live", "paused", "pending", "draft"].includes(status)) return;
   // The database re-checks admin via RLS + trigger, so this can't be forged from the client.
-  await supabase.from("channels").update({ status }).eq("id", id);
+  const { data: before } = await supabase.from("channels").select("status").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("channels").update({ status }).eq("id", id);
+  // Only the first publish sends "you're live"; un-pausing a Channel stays quiet.
+  if (!error && status === "live" && (before?.status === "pending" || before?.status === "draft")) await notifyChannelEvent("live", id);
+  revalidatePath("/admin");
+}
+
+// One tap: Pro free for a free Channel, and the owner is emailed automatically.
+// Tied to the newest active founding code so the nightly expire_comps job ends it on time
+// (that job only looks at Channels with a comp_code_id). It does not count against the code's uses.
+export async function grantPro(formData: FormData) {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || user.email !== ADMIN_EMAIL) redirect("/");
+  const id = Number(formData.get("id"));
+  if (!id) return;
+  const { data: pc } = await supabase.from("promo_codes").select("id,months").eq("active", true).order("id", { ascending: false }).limit(1).maybeSingle();
+  if (!pc) redirect("/admin?mailed=nocode");
+  const until = new Date();
+  until.setMonth(until.getMonth() + pc.months);
+  // The tier filter means a second tap changes nothing and sends nothing.
+  const { data } = await supabase.from("channels").update({ tier: "pro", pro_until: until.toISOString(), comp_code_id: pc.id }).eq("id", id).eq("tier", "free").select("id");
+  if (data?.length) await notifyChannelEvent("pro", id);
   revalidatePath("/admin");
 }
 
