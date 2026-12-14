@@ -28,7 +28,7 @@ export default function ChannelChat({ slug, name }: { slug: string; name: string
   }
 
   if (!open) {
-    return <p style={{ margin: "0 0 24px" }}><button type="button" className="btn-ghost" onClick={() => setOpen(true)}>💬 Ask Link</button></p>;
+    return <p style={{ margin: "0 0 24px" }}><button type="button" className="btn-ghost" onClick={() => setOpen(true)}>💬 Ask Link, our AI assistant</button></p>;
   }
   const starters = ["What services do you offer?", "Do you serve my area?", "How do I book?"];
   return (
