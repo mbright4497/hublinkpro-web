@@ -14,6 +14,7 @@ import WorkGallery, { type WorkItem } from "@/components/WorkGallery";
 import BookTime from "@/components/BookTime";
 import { addDays, dayKey } from "@/lib/booking";
 import { requestBooking } from "./actions";
+import { showOn } from "@/lib/show";
 import { addPortfolioItem } from "@/app/dashboard/actions";
 import { SITE_URL, jsonLd } from "@/lib/site";
 import ChannelChat from "@/components/ChannelChat";
@@ -223,6 +224,9 @@ export default async function ChannelPage({
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "0 0 28px" }}>
           {c.slug === "hublinkpro" && (
             <Link href="/dashboard" className="btn-primary">Get your free Channel</Link>
+          )}
+          {c.status === "live" && showOn(c.slug) && (
+            <Link href={`/channel/${c.slug}/show`} className="btn-primary">🎥 Show us the job</Link>
           )}
           {c.status === "live" && (
             <a href="#book" className={c.slug === "hublinkpro" ? "btn-ghost" : "btn-primary"}>{bookable ? "📅 Book a time" : "📅 Request a booking"}</a>

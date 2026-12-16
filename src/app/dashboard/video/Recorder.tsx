@@ -55,6 +55,8 @@ export default function Recorder() {
       setPrep("failed");
     }
   }
+  // "Send a video back" from HubLink Show arrives with the person's name already known.
+  useEffect(() => { const q = new URLSearchParams(location.search).get("to"); if (q) setTo(q.slice(0, 40)); }, []);
   const view = useRef<HTMLVideoElement>(null);
   // A finished take waits here until they watch it and pick Use it. Nothing uploads before that.
   const [take, setTake] = useState<{ file: Blob; url: string; recorded: boolean } | null>(null);
