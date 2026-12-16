@@ -234,6 +234,15 @@ export default async function Dashboard({
         {ch && tab === "home" && sp.started && (
           <p className="note ok">Your draft is ready. Check it below, add what is missing, then press Publish.</p>
         )}
+        {ch && tab === "home" && Object.keys((ch.social_links ?? {}) as Record<string, string>).length === 0 && (
+          <div className="autocard" style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+            <div>
+              <strong>Add your social media</strong><br />
+              <span style={{ color: "var(--color-muted)", fontSize: 14 }}>Put your Facebook, Instagram or TikTok on your Channel so people can follow you.</span>
+            </div>
+            <Link href="/dashboard?tab=look#social" className="btn-primary">Add my links</Link>
+          </div>
+        )}
         {ch && tab === "home" && (() => {
           const st = channelStrength({ ...ch, social_links: (ch.social_links ?? {}) as Record<string, string> });
           return (
@@ -663,6 +672,15 @@ export default async function Dashboard({
               <label>About your business</label>
               <textarea name="description" rows={5} maxLength={2000} defaultValue={ch?.description ?? ""} />
             </div>
+            <h2 className="dsec" id="social">Your social media</h2>
+            <p className="hint">Paste the link to each page you use and it shows up as a button on your Channel. Skip the ones you don&apos;t have.</p>
+            {SOCIALS.map((sc) => (
+              <div className="field" key={sc.key}>
+                <label>{sc.label}</label>
+                <input name={`social_${sc.key}`} defaultValue={(ch?.social_links as Record<string, string> | undefined)?.[sc.key] ?? ""} placeholder="https://" />
+              </div>
+            ))}
+
             <h2 className="dsec">Your commercial</h2>
             <MediaField
               name="video_file_url"
@@ -682,14 +700,6 @@ export default async function Dashboard({
               <label>Reels and videos from TikTok, Instagram, Facebook, or YouTube (one link per line, up to 6)</label>
               <textarea name="reels" rows={4} defaultValue={ch?.reels?.join("\n") ?? ""} placeholder="https://www.tiktok.com/@you/video/123..." />
             </div>
-
-            <h2 className="dsec">Find you everywhere</h2>
-            {SOCIALS.map((sc) => (
-              <div className="field" key={sc.key}>
-                <label>{sc.label}</label>
-                <input name={`social_${sc.key}`} defaultValue={(ch?.social_links as Record<string, string> | undefined)?.[sc.key] ?? ""} placeholder="https://" />
-              </div>
-            ))}
 
             <h2 className="dsec">Booking and contact</h2>
             <div className="field">
