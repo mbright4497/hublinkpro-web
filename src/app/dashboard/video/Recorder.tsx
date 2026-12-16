@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import * as tus from "tus-js-client";
+import Extras from "./Extras";
 
 const MAX = 180;
 type Phase = "idle" | "live" | "recording" | "working";
@@ -171,6 +172,10 @@ export default function Recorder() {
           <p className="lead" style={{ fontSize: 14, margin: 0 }}>{pct === 100 ? "Uploaded." : `Uploading ${pct ?? 0}%. Keep this page open until it says Uploaded.`}</p>
         </> : <p>Getting your link…</p>}
         {err && <><p className="note">{err}</p>{pct !== 100 && <button type="button" className="btn-primary" onClick={() => { setErr(""); upload.current?.start(); }}>Try again</button>}</>}
+        {link && <details style={{ border: "1px solid var(--color-line)", borderRadius: 10, padding: 12 }}>
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Add a note or paperwork</summary>
+          <Extras id={link.split("/v/")[1]} />
+        </details>}
         {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); }}>Make another</button>}
       </div>
     );
