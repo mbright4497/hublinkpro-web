@@ -18,6 +18,43 @@ export default function Recorder() {
   const [copied, setCopied] = useState("");
   const [gif, setGif] = useState<File | null>(null);
   const [gifWait, setGifWait] = useState(true);
+  const [note, setNote] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [prep, setPrep] = useState<"done" | "saving" | "failed">("done");
+
+  function addFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    setErr("");
+    if (picked.some((f) => f.size > 15 * 1024 * 1024)) return setErr("That file is over 15 MB.");
+    const next = [...files.filter((f) => !picked.some((p) => p.name === f.name)), ...picked];
+    if (next.length > 5) return setErr("You can attach up to 5 files.");
+    setFiles(next);
+  }
+
+  // The message and paperwork are typed before recording, and saved to the video as soon as it has an id.
+  async function saveExtras(id: string) {
+    const text = note.trim();
+    if (!text && !files.length) return;
+    setPrep("saving");
+    const post = async (body: object) => {
+      const res = await fetch("/api/video-messages/extras", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }) });
+      const out = (await res.json().catch(() => ({}))) as { url?: string };
+      if (!res.ok) throw new Error();
+      return out;
+    };
+    try {
+      if (text) await post({ action: "note", text });
+      for (const f of files) {
+        const { url } = await post({ action: "upload", name: f.name });
+        const put = await fetch(url!, { method: "PUT", headers: { "Content-Type": f.type || "application/octet-stream" }, body: f });
+        if (!put.ok) throw new Error();
+      }
+      setPrep("done");
+    } catch {
+      setPrep("failed");
+    }
+  }
   const view = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
@@ -96,6 +133,7 @@ export default function Recorder() {
       const res = await fetch("/api/video-messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Something went wrong. Try again.");
+      void saveExtras(d.guid);
       setLink(`${location.origin}/v/${d.guid}`);
       upload.current = new tus.Upload(file, {
         endpoint: "https://video.bunnycdn.com/tusupload",
@@ -167,7 +205,8 @@ export default function Recorder() {
             <img src={`${link}/preview.gif`} alt="Your video preview" style={{ width: 200, borderRadius: 14, justifySelf: "center" }} />
           )}
           {/* Link alone: the phone turns it into a tappable picture card and hides the address. */}
-          {pct === 100 && (gif || !gifWait)
+          {prep === "failed" && <p className="note" role="alert">Your message or attachment didn&apos;t save. Check it under &quot;Add a note or paperwork&quot; before you send this.</p>}
+          {pct === 100 && (gif || !gifWait) && prep !== "saving"
             ? <a className="btn-primary" style={big} href={`sms:?&body=${encodeURIComponent(link)}`}>Text it</a>
             : <span className="btn-primary" style={{ ...big, opacity: 0.5 }} aria-disabled>Text it (getting your picture ready…)</span>}
           {gif && <button type="button" className="btn-ghost" style={big} onClick={copyForEmail}>{copied === "email" ? "Copied. Paste it into your email." : "Copy for email, with the moving preview"}</button>}
@@ -177,11 +216,12 @@ export default function Recorder() {
           <p className="lead" style={{ fontSize: 14, margin: 0 }}>{pct === 100 ? "Uploaded." : `Uploading ${pct ?? 0}%. Keep this page open until it says Uploaded.`}</p>
         </> : <p>Getting your link…</p>}
         {err && <><p className="note">{err}</p>{pct !== 100 && <button type="button" className="btn-primary" onClick={() => { setErr(""); upload.current?.start(); }}>Try again</button>}</>}
-        {link && <details style={{ border: "1px solid var(--color-line)", borderRadius: 10, padding: 12 }}>
+        {link && prep === "saving" && <p className="lead" style={{ fontSize: 14, margin: 0 }}>Adding your message and paperwork…</p>}
+        {link && prep !== "saving" && <details style={{ border: "1px solid var(--color-line)", borderRadius: 10, padding: 12 }}>
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>Add a note or paperwork</summary>
           <Extras id={link.split("/v/")[1]} />
         </details>}
-        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); setSecs(0); setErr(""); router.refresh(); }}>Make another</button>}
+        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); setSecs(0); setErr(""); setNote(""); setFiles([]); setPrep("done"); router.refresh(); }}>Make another</button>}
       </div>
     );
 
@@ -193,6 +233,22 @@ export default function Recorder() {
           <input name="hublink-video-recipient" autoComplete="off" value={to} onChange={(e) => { setTo(e.target.value); setErr(""); }} maxLength={40} placeholder="Sarah, or Joe at Bristol Fence" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
         </label>
       )}
+      {phase === "idle" && <>
+        <label className="field">
+          <span>Message to them <small style={{ opacity: 0.65 }}>(optional)</small></span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={3} autoComplete="off" placeholder="Here's that estimate we talked about." style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
+        </label>
+        {files.map((f) => (
+          <div key={f.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, border: "1px solid var(--color-line)", borderRadius: 10, padding: "10px 12px", fontSize: 14 }}>
+            <span style={{ overflowWrap: "anywhere", minWidth: 0 }}>📄 {f.name}</span>
+            <button type="button" style={{ background: "none", border: 0, color: "#f09a52", cursor: "pointer" }} onClick={() => setFiles(files.filter((x) => x !== f))}>Remove</button>
+          </div>
+        ))}
+        <label style={{ display: "block", textAlign: "center", border: "1px dashed #33476e", borderRadius: 11, padding: 13, fontSize: 15, fontWeight: 600, color: "#f09a52", cursor: "pointer", marginBottom: 6 }}>
+          📎 Attach paperwork or a photo
+          <input type="file" hidden multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={addFiles} />
+        </label>
+      </>}
       {phase !== "idle" && (
         <video ref={view} muted playsInline style={{ width: "100%", maxHeight: "55vh", background: "#000", borderRadius: 14, objectFit: "cover", transform: "scaleX(-1)" }} />
       )}
