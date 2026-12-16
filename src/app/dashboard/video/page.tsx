@@ -1,4 +1,5 @@
 import Link from "next/link";
+import VideoLogo from "@/components/VideoLogo";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
@@ -21,7 +22,7 @@ export default async function VideoMessagesPage() {
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px", color: "#fff" }}>
       <p style={{ margin: "0 0 8px" }}><Link href="/dashboard">← Dashboard</Link></p>
-      <h1 style={{ fontSize: 26, margin: "0 0 4px" }}>HubLink Video</h1>
+      <h1 style={{ margin: "16px 0 14px" }}><VideoLogo size={58} /></h1>
       <p className="lead" style={{ fontSize: 14, margin: "0 0 20px" }}>Record it, text it, and we&apos;ll email you when they watch. Up to 3 minutes.</p>
       {bunnyReady() ? <Recorder /> : <p className="note">Video isn&apos;t set up on this deployment.</p>}
       {videos.length > 0 && (
