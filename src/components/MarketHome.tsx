@@ -133,6 +133,13 @@ export default async function MarketHome({ market }: { market: Market }) {
         <span className="ftgo">See live map ›</span>
       </Link>
 
+      {/* Don't know who to call: film it, and it goes to the next paying pro in line */}
+      <Link href="/show" className="showcard home">
+        <span className="showicon" aria-hidden="true">🎥</span>
+        <span><b>Not sure who to call? Show us the job.</b><small>Film it on your phone. We send it to one local pro who can quote it.</small></span>
+        <span className="showgo" aria-hidden="true">›</span>
+      </Link>
+
       {/* The people come first: every live Channel, newest first, right under the opener. */}
       <Row title="Meet your neighbors" icon="👋" items={local} />
 

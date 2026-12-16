@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { GUID, createVideo, deleteVideo, getVideo } from "@/lib/bunny";
 import { cleanName, purge, uploadUrl } from "@/lib/video-extras";
+import { showKind } from "@/lib/show-kinds";
 
 // Testing on our own Channel first. Add a slug here to turn it on for that pro.
 const SLUGS = new Set(["hublinkpro"]);
@@ -18,6 +19,8 @@ const PER_CHANNEL_DAY = 15;
 export type Show = {
   guid: string; channelId: number; name: string; phone: string; town: string; note: string;
   at: string; sent: boolean; token: string;
+  // Set when the homeowner didn't pick a pro and we handed it to the next one in line.
+  pool?: { kind: string; zip: string; urgent: boolean };
 };
 
 const store = () => {
@@ -42,8 +45,36 @@ async function list(prefix: string) {
 
 export class ShowLimit extends Error {}
 
-export async function startShow(channelId: number, ip: string, who: Pick<Show, "name" | "phone" | "town" | "note">, photos: string[]) {
-  const day = new Date().toISOString().slice(0, 10);
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Next paying pro in line for this kind of job: pros who serve the ZIP first, then nearby, and among
+// them whoever has gone longest without one. Nobody fits, or "Not sure": it comes to our own Channel.
+export async function nextPro(kind: string, zip: string): Promise<number | null> {
+  const db = supabaseAdmin();
+  if (!db) throw new Error("no service role");
+  const match = showKind(kind)?.match;
+  if (match) {
+    const { data, error } = await db.from("channels").select("id,zip_codes,services,sos_categories")
+      .eq("status", "live").in("tier", ["pro", "favorite"]).not("owner_id", "is", null);
+    if (error) throw error;
+    const fits = (data ?? []).filter((c) => match.test(((c.services as string[] | null) ?? []).join(" | ")) || ((c.sos_categories as string[] | null) ?? []).includes(kind));
+    const zips = (c: (typeof fits)[number]) => (c.zip_codes as string[] | null) ?? [];
+    const here = fits.filter((c) => zips(c).includes(zip));
+    const near = fits.filter((c) => zips(c).some((z) => z.slice(0, 3) === zip.slice(0, 3)));
+    const turns = new Map((await list("showturn")).map((o) => [o.name, o.updated_at ?? ""]));
+    for (const group of [here, near]) {
+      const line = group.map((c) => c.id as number).sort((a, b) => (turns.get(String(a)) ?? "").localeCompare(turns.get(String(b)) ?? "") || a - b);
+      for (const id of line) {
+        if ((await list(`showlimit/${today()}/ch-${id}`)).length < PER_CHANNEL_DAY) return id;
+      }
+    }
+  }
+  const { data: house } = await db.from("channels").select("id").eq("slug", "hublinkpro").eq("status", "live").maybeSingle();
+  return (house?.id as number | undefined) ?? null;
+}
+
+export async function startShow(channelId: number, ip: string, who: Pick<Show, "name" | "phone" | "town" | "note" | "pool">, photos: string[]) {
+  const day = today();
   const person = `showlimit/${day}/ip-${createHash("sha256").update(ip).digest("hex").slice(0, 20)}`;
   const chan = `showlimit/${day}/ch-${channelId}`;
   const [mine, theirs] = await Promise.all([list(person).catch(() => []), list(chan).catch(() => [])]);
@@ -71,6 +102,8 @@ export async function finishShow(guid: string, token: string) {
   if (!v || v.status < 1 || v.status >= 5) return null;
   const { error } = await store().upload(`showsent/${rec.channelId}/${guid}`, "1", { contentType: "text/plain" });
   await write(`show/${guid}.json`, { ...rec, sent: true });
+  // Their turn is used only once a video has really landed.
+  if (rec.pool) await write(`showturn/${rec.channelId}`, Date.now());
   return { rec, first: !error };
 }
 
