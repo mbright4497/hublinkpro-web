@@ -1,7 +1,7 @@
 // The HubLink Video lockup: play mark + wordmark. size is the height of the mark in px.
-export default function VideoLogo({ size = 44 }: { size?: number }) {
+export default function VideoLogo({ size = 44, word = "VIDEO" }: { size?: number; word?: string }) {
   return (
-    <span role="img" aria-label="HubLink Video" style={{ display: "inline-flex", alignItems: "center", gap: size * 0.28, color: "#fff", lineHeight: 1 }}>
+    <span role="img" aria-label={`HubLink ${word[0]}${word.slice(1).toLowerCase()}`} style={{ display: "inline-flex", alignItems: "center", gap: size * 0.28, color: "#fff", lineHeight: 1 }}>
       <svg aria-hidden width={size} height={size} viewBox="0 0 48 48">
         <defs>
           <linearGradient id="hlv" x1="0" y1="0" x2="1" y2="1">
@@ -16,7 +16,7 @@ export default function VideoLogo({ size = 44 }: { size?: number }) {
         <span style={{ fontSize: size * 0.6, fontWeight: 800, letterSpacing: "-.025em" }}>
           HubLink<sup style={{ fontSize: size * 0.2, fontWeight: 600, marginLeft: 2, verticalAlign: "top" }}>™</sup>
         </span>
-        <span style={{ fontSize: size * 0.27, fontWeight: 700, letterSpacing: ".42em", color: "#fb923c" }}>VIDEO</span>
+        <span style={{ fontSize: size * 0.27, fontWeight: 700, letterSpacing: ".42em", color: "#fb923c" }}>{word}</span>
       </span>
     </span>
   );

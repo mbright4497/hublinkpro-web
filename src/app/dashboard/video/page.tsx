@@ -22,6 +22,7 @@ export default async function VideoMessagesPage() {
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px", color: "#fff" }}>
       <p style={{ margin: "0 0 8px", display: "flex", justifyContent: "space-between" }}>
         <Link href="/dashboard">← Dashboard</Link>
+        <Link href="/dashboard/show">Jobs people sent me</Link>
         <Link href="/dashboard/video/sent">My videos</Link>
       </p>
       <h1 style={{ margin: "16px 0 14px" }}><VideoLogo size={58} /></h1>
