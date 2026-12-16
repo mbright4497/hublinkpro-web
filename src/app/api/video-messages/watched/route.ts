@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getVideo, markWatched, parseTitle, watchedAt } from "@/lib/bunny";
 import { ownerEmail, sendEmail } from "@/lib/notify";
+import { renderEmail } from "@/lib/email-template";
 
 // First time somebody presses play: stamp the video and email the owner once.
 export async function POST(req: Request) {
@@ -19,7 +20,14 @@ export async function POST(req: Request) {
   if (await markWatched(v.guid)) {
     const to = await ownerEmail(ch.owner_id);
     const who = t.to || "Somebody";
-    if (to) await sendEmail({ to, subject: `${who} just watched your video`, text: `${who} just hit play on the video you sent.\n\nGood time to call them.\n\nhttps://hublinkpro.com/v/${v.guid}`, log: { label: "Video watched" } });
+    if (to) await sendEmail({ to, subject: `${who} just watched your video`, ...renderEmail({
+      preheader: "Good time to call them.",
+      heading: `${who} just watched your video`,
+      paragraphs: [`${who} just hit play on the video you sent.`, "Good time to call them."],
+      button: { label: "See the video", url: `https://hublinkpro.com/v/${v.guid}` },
+      signoff: false,
+      footerNote: "You get this the first time somebody plays a video you send.",
+    }), log: { label: "Video watched" } });
   }
   return NextResponse.json({ ok: true });
 }

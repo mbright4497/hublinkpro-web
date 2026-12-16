@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { FROM } from "@/lib/notify";
+import { textEmail } from "@/lib/email-template";
 
 const clip = (v: FormDataEntryValue | null, n: number) => String(v ?? "").trim().slice(0, n);
 
@@ -35,7 +36,7 @@ export async function sendMessage(formData: FormData) {
           to: [process.env.CONTACT_NOTIFY_EMAIL || ADMIN_EMAIL],
           reply_to: email,
           subject: `New HubLinkPro message from ${name}`,
-          text: `From: ${name} <${email}>\n\n${message}\n\n(Also saved in the admin inbox.)`,
+          ...textEmail(`New message from ${name}`, `From: ${name} <${email}>\n\n${message}\n\n(Also saved in the admin inbox.)`, "Reply to this email to answer them directly."),
         }),
       });
     } catch (e) {
