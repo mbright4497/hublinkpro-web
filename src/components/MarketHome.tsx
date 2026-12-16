@@ -115,7 +115,6 @@ export default async function MarketHome({ market }: { market: Market }) {
   const foodPick = food.length ? food[Math.floor(Date.now() / 86_400_000) % food.length] : undefined;
   const foodChannels = foodPick ? [foodPick, ...food.filter((b) => b.id !== foodPick.id)] : [];
   const trucks = local.filter((b) => b.foodTruck);
-  const justListed = local.slice(0, 10);
   const networkRows = NETWORKS.filter((n) => n.id !== "food")
     .map((n) => ({ n, items: local.filter((b) => b.networkId === n.id) }))
     .filter((r) => r.items.length > 0);
@@ -131,6 +130,9 @@ export default async function MarketHome({ market }: { market: Market }) {
         <span>🚚 Food trucks near you</span>
         <span className="ftgo">See live map ›</span>
       </Link>
+
+      {/* The people come first: every live Channel, newest first, right under the opener. */}
+      <Row title="Meet your neighbors" icon="👋" items={local} />
 
       {/* Genre row: every Network is a poster. Real categories, no invented businesses. */}
       <PosterRow title="Browse by genre" icon="🎬" id="networks">
@@ -163,7 +165,6 @@ export default async function MarketHome({ market }: { market: Market }) {
       </PosterRow>
 
       {/* Real Channels. Each row hides itself until it has one. */}
-      <Row title="Just Listed on HubLinkPro" icon="🆕" items={justListed} />
       {foodPick && <Row title="Eat Local Tonight" icon="🍽️" items={foodChannels} />}
       <Row title="Food Trucks Live Today" icon="🌮" items={trucks} seeHref="/food-trucks" seeLabel="🗺️ See map ›" />
       {networkRows.map(({ n, items }) => (
