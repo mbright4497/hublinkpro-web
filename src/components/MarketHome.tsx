@@ -140,12 +140,6 @@ export default async function MarketHome({ market }: { market: Market }) {
         <span className="showgo" aria-hidden="true">›</span>
       </Link>
 
-      <Link href="/home-value" className="showcard home" style={{ marginTop: 0 }}>
-        <span className="showicon" aria-hidden="true">🏡</span>
-        <span><b>What&apos;s your home worth?</b><small>Film a quick walkthrough and get a free home value report.</small></span>
-        <span className="showgo" aria-hidden="true">›</span>
-      </Link>
-
       {/* The people come first: every live Channel, newest first, right under the opener. */}
       <Row title="Meet your neighbors" icon="👋" items={local} />
 
