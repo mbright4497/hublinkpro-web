@@ -5,7 +5,7 @@ import * as tus from "tus-js-client";
 import Extras from "./Extras";
 
 const MAX = 180;
-type Phase = "idle" | "live" | "recording" | "working";
+type Phase = "idle" | "live" | "recording" | "review" | "working";
 
 export default function Recorder() {
   const router = useRouter();
@@ -56,6 +56,21 @@ export default function Recorder() {
     }
   }
   const view = useRef<HTMLVideoElement>(null);
+  // A finished take waits here until they watch it and pick Use it. Nothing uploads before that.
+  const [take, setTake] = useState<{ file: Blob; url: string; recorded: boolean } | null>(null);
+  const review = (file: Blob, recorded: boolean) => { setErr(""); setTake({ file, url: URL.createObjectURL(file), recorded }); setPhase("review"); };
+  useEffect(() => { const url = take?.url; return () => { if (url) URL.revokeObjectURL(url); }; }, [take]);
+  function useTake() {
+    if (!take) return;
+    if (!named) return needName();
+    const f = take.file;
+    setTake(null); void send(f);
+  }
+  function redo() {
+    const again = take?.recorded;
+    setTake(null); setSecs(0); setPhase("idle");
+    if (again) void openCamera();
+  }
   const stream = useRef<MediaStream | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
   const upload = useRef<tus.Upload | null>(null);
@@ -168,7 +183,7 @@ export default function Recorder() {
     const chunks: Blob[] = [];
     const r = new MediaRecorder(stream.current, { mimeType: type, videoBitsPerSecond: 2_500_000 });
     r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    r.onstop = () => { stopCamera(); void send(new Blob(chunks, { type: r.mimeType })); };
+    r.onstop = () => { stopCamera(); review(new Blob(chunks, { type: r.mimeType }), true); };
     rec.current = r;
     setSecs(0); r.start(1000); setPhase("recording");
   }
@@ -183,7 +198,7 @@ export default function Recorder() {
     probe.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
       if (probe.duration > MAX + 5) return setErr("Keep it under 3 minutes.");
-      stopCamera(); void send(f);
+      stopCamera(); review(f, false);
     };
     probe.onerror = () => { URL.revokeObjectURL(url); setErr("That file doesn't look like a video."); };
     probe.src = url;
@@ -192,7 +207,7 @@ export default function Recorder() {
   const named = to.trim().length > 0;
   const needName = () => setErr("Type who it's for first, so we can tell you when they watch it.");
   const msg = `${named ? `Hey ${to.trim().split(/ at |,/)[0]}, ` : ""}I made you a quick video: ${link}`;
-  const big = { padding: "14px 18px", fontSize: 17, textAlign: "center" as const };
+  const big = { padding: "14px 18px", fontSize: 17, textAlign: "center" as const, justifyContent: "center" };
 
   if (phase === "working")
     return (
@@ -249,13 +264,18 @@ export default function Recorder() {
           <input type="file" hidden multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={addFiles} />
         </label>
       </>}
-      {phase !== "idle" && (
+      {phase === "review" && take && <>
+        <video key={take.url} src={take.url} controls playsInline style={{ width: "100%", maxHeight: "55vh", background: "#000", borderRadius: 14 }} />
+        <button type="button" className="btn-primary" style={big} onClick={useTake}>Use it</button>
+        <button type="button" className="btn-ghost" style={big} onClick={redo}>{take.recorded ? "Do it over" : "Pick a different one"}</button>
+      </>}
+      {(phase === "live" || phase === "recording") && (
         <video ref={view} muted playsInline style={{ width: "100%", maxHeight: "55vh", background: "#000", borderRadius: 14, objectFit: "cover", transform: "scaleX(-1)" }} />
       )}
       {phase === "idle" && <button type="button" className="btn-primary" style={big} onClick={() => (named ? openCamera() : needName())}>Record a video</button>}
       {phase === "live" && <button type="button" className="btn-primary" style={big} onClick={() => (named ? start() : needName())}>● Start recording</button>}
       {phase === "recording" && <button type="button" className="btn-primary" style={{ ...big, background: "#e0342c" }} onClick={() => rec.current?.stop()}>■ Stop · {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</button>}
-      {phase !== "recording" && (
+      {(phase === "idle" || phase === "live") && (
         <label className="btn-ghost" style={{ ...big, cursor: "pointer" }}>
           Pick one from my phone
           <input type="file" accept="video/*" hidden onClick={(e) => { if (!named) { e.preventDefault(); needName(); } }} onChange={pick} />
