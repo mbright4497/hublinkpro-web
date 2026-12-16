@@ -28,3 +28,17 @@ export async function toPoster(jpg: Buffer, button = true): Promise<Buffer> {
   const size = Math.round(Math.min(info.width, info.height) * 0.25);
   return sharp(data).composite(button ? [{ input: playButton(size), gravity: "center" }] : []).jpeg({ quality: 82 }).toBuffer();
 }
+
+// The picture on the link card in a text: the sender's video in a frame, with a play button.
+// No lettering on purpose (the server has no fonts); the phone prints the title under it.
+export async function toCard(jpg: Buffer): Promise<Buffer> {
+  const W = 1200, H = 900, pad = 44, border = 8, r = 34;
+  const w = W - pad * 2, h = H - pad * 2;
+  const rounded = Buffer.from(`<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${r}" fill="#fff"/></svg>`);
+  const still = await sharp(jpg).resize({ width: w, height: h, fit: "cover", position: "attention" }).composite([{ input: rounded, blend: "dest-in" }]).png().toBuffer();
+  const frame = Buffer.from(`<svg width="${W}" height="${H}"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#c8623b"/><stop offset="1" stop-color="#f09a52"/></linearGradient></defs><rect x="${pad - border / 2}" y="${pad - border / 2}" width="${w + border}" height="${h + border}" rx="${r + border / 2}" fill="none" stroke="url(#g)" stroke-width="${border}"/><circle cx="${W / 2}" cy="${H / 2}" r="128" fill="rgba(255,255,255,0.2)"/><circle cx="${W / 2}" cy="${H / 2}" r="100" fill="url(#g)"/><path d="M${W / 2 - 32} ${H / 2 - 52} L${W / 2 + 56} ${H / 2} L${W / 2 - 32} ${H / 2 + 52} Z" fill="#fff"/></svg>`);
+  return sharp({ create: { width: W, height: H, channels: 3, background: "#08101f" } })
+    .composite([{ input: still, left: pad, top: pad }, { input: frame }])
+    .jpeg({ quality: 84 })
+    .toBuffer();
+}
