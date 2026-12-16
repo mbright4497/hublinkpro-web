@@ -627,3 +627,12 @@ a.crm-stat:hover { border-color: var(--color-brand2); transform: translateY(-1px
 .legalfoot p { margin: 0 0 6px; max-width: 640px; }
 .legalfoot a { color: var(--color-mist); text-decoration: underline; }
 @media (max-width: 820px) { .legalfoot { padding-bottom: 96px; } }
+
+/* HubLink Show entry on the homepage and the emergency page */
+.showcard{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;border:1px solid rgba(240,154,82,.45);background:linear-gradient(135deg,rgba(216,90,48,.22),rgba(251,146,60,.08));color:#fff;position:relative;z-index:2;transition:border-color .2s}
+.showcard:hover{border-color:#f09a52}
+.showcard.home{margin:18px auto 8px;width:calc(100% - 32px);max-width:760px}
+.showcard b{display:block;font-size:17px;line-height:1.25}
+.showcard small{display:block;margin-top:3px;font-size:13px;color:#b9c6dc}
+.showicon{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:13px;font-size:24px;background:linear-gradient(135deg,#fb923c,#d85a30)}
+.showgo{margin-left:auto;font-size:28px;color:#f09a52}

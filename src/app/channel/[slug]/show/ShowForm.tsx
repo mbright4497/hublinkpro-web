@@ -2,12 +2,16 @@
 import { useEffect, useState } from "react";
 import * as tus from "tus-js-client";
 import VideoLogo from "@/components/VideoLogo";
+import { SHOW_KINDS } from "@/lib/show-kinds";
 
 const MAX = 120;
 const big = { padding: "16px 18px", fontSize: 17, textAlign: "center" as const, justifyContent: "center", cursor: "pointer" };
 const input = { width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: 12, fontSize: 16 };
 
-export default function ShowForm({ slug, name: pro, logo }: { slug: string; name: string; logo: string | null }) {
+// With a slug it goes to that pro. Without one it goes to the next paying pro in line.
+export default function ShowForm({ slug, name: pro = "", logo = null, urgent = false }: { slug?: string; name?: string; logo?: string | null; urgent?: boolean }) {
+  const [kind, setKind] = useState("");
+  const [zip, setZip] = useState("");
   const [step, setStep] = useState<"film" | "watch" | "you" | "sending" | "sent">("film");
   const [take, setTake] = useState<{ file: File; url: string } | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
@@ -50,6 +54,7 @@ export default function ShowForm({ slug, name: pro, logo }: { slug: string; name
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!take) return setStep("film");
+    if (!slug && !kind) return setErr("Pick what kind of job it is.");
     setErr(""); setStep("sending"); setPct(0);
     const api = async (body: object) => {
       const res = await fetch("/api/show", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -60,7 +65,7 @@ export default function ShowForm({ slug, name: pro, logo }: { slug: string; name
     try {
       // Every photo gets a plain unique name, since phones call them all "image.jpg".
       const names = photos.map((p, i) => `photo-${i + 1}.${p.type === "image/png" ? "png" : "jpg"}`);
-      const d = await api({ action: "start", slug, ...f, photos: names });
+      const d = await api({ action: "start", ...(slug ? { slug } : { pool: true, kind, zip, urgent }), ...f, photos: names });
       await new Promise<void>((ok, bad) => {
         new tus.Upload(take.file, {
           endpoint: "https://video.bunnycdn.com/tusupload",
@@ -94,9 +99,11 @@ export default function ShowForm({ slug, name: pro, logo }: { slug: string; name
         )}
         <div>
           <h1 style={{ fontSize: 25, margin: 0, lineHeight: 1.2 }}>Show us the job</h1>
-          <div style={{ color: "#9fb0ca", fontSize: 14 }}>Goes to {pro} and nobody else</div>
+          <div style={{ color: "#9fb0ca", fontSize: 14 }}>{slug ? `Goes to ${pro} and nobody else` : "Goes to one local pro. Not ten."}</div>
         </div>
       </div>
+
+      {urgent && <p className="note" role="note" style={{ margin: 0 }}>Gas smell, fire or live wires? Call 911. Need somebody this minute? <a href="/sos" style={{ textDecoration: "underline" }}>Use Get a pro now</a>.</p>}
 
       {step === "film" && <>
         <p className="lead" style={{ fontSize: 15, margin: 0 }}>Point your phone at it and talk, like you would if they were standing there. What&apos;s wrong, about how big, when you want it done.</p>
@@ -115,6 +122,20 @@ export default function ShowForm({ slug, name: pro, logo }: { slug: string; name
       </>}
 
       {step === "you" && <form onSubmit={send} style={{ display: "grid", gap: 12 }}>
+        {!slug && <>
+          <div className="field">
+            <span style={{ display: "block", marginBottom: 8 }}>What kind of job?</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {SHOW_KINDS.map((k) => (
+                <button key={k.slug} type="button" aria-pressed={kind === k.slug} onClick={() => { setKind(k.slug); setErr(""); }}
+                  style={{ padding: "10px 13px", borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: "pointer", color: "#fff", border: `1px solid ${kind === k.slug ? "#f09a52" : "var(--color-line)"}`, background: kind === k.slug ? "rgba(240,154,82,.2)" : "transparent" }}>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="field"><span>ZIP code, so it goes to somebody near you</span><input style={input} required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" value={zip} onChange={(e) => setZip(e.target.value)} /></label>
+        </>}
         <label className="field"><span>Your name</span><input style={input} required maxLength={120} autoComplete="name" value={f.name} onChange={set("name")} /></label>
         <label className="field"><span>Your phone, so they can get back to you</span><input style={input} required type="tel" maxLength={30} autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
         <label className="field"><span>Town <small style={{ opacity: 0.65 }}>(optional)</small></span><input style={input} maxLength={80} placeholder="Johnson City" value={f.town} onChange={set("town")} /></label>
@@ -136,7 +157,7 @@ export default function ShowForm({ slug, name: pro, logo }: { slug: string; name
 
       {step === "sending" && <p className="lead" style={{ fontSize: 16, margin: 0 }} role="status">Sending… {pct}%. Keep this page open.</p>}
 
-      {step === "sent" && <div className="note ok" role="status"><b>Sent.</b> {pro} has your video and will get back to you at {f.phone}.</div>}
+      {step === "sent" && <div className="note ok" role="status"><b>Sent.</b> {slug ? `${pro} has your video and will get back to you at ${f.phone}.` : `A local pro has your video. They'll get back to you at ${f.phone}.`}</div>}
 
       {err && <p className="note" role="alert">{err}</p>}
 

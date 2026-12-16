@@ -5,7 +5,8 @@ import { bunnyReady } from "@/lib/bunny";
 import { ownerEmail, sendEmail } from "@/lib/notify";
 import { renderEmail } from "@/lib/email-template";
 import { SITE_URL } from "@/lib/site";
-import { ShowLimit, deleteShow, finishShow, myShow, showOn, startShow } from "@/lib/show";
+import { ShowLimit, deleteShow, finishShow, myShow, nextPro, showOn, startShow } from "@/lib/show";
+import { showKind } from "@/lib/show-kinds";
 
 const no = (error: string, status: number) => NextResponse.json({ error }, { status });
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -16,13 +17,23 @@ export async function POST(req: Request) {
     if (b.action === "start") {
       if (!bunnyReady()) return no("Video isn't set up here.", 503);
       const slug = clip(b.slug, 200);
-      if (!showOn(slug) || clip(b.company_site, 200)) return no("Not available.", 404);
-      const who = { name: clip(b.name, 120), phone: clip(b.phone, 30), town: clip(b.town, 80), note: clip(b.note, 2000) };
+      if ((b.pool !== true && !showOn(slug)) || clip(b.company_site, 200)) return no("Not available.", 404);
+      const who = { name: clip(b.name, 120), phone: clip(b.phone, 30), town: clip(b.town, 80), note: clip(b.note, 2000), pool: undefined as { kind: string; zip: string; urgent: boolean } | undefined };
       if (!who.name || who.phone.replace(/\D/g, "").length < 10) return no("Add your name and a phone number so they can reach you.", 400);
-      const { data: ch } = await (await supabaseServer()).from("channels").select("id").eq("slug", slug).eq("status", "live").maybeSingle();
-      if (!ch) return no("Not available.", 404);
+      let id: number | null;
+      if (b.pool === true) {
+        const kind = clip(b.kind, 30), zip = clip(b.zip, 5);
+        if (!showKind(kind)) return no("Pick what kind of job it is.", 400);
+        if (!/^\d{5}$/.test(zip)) return no("Add your 5-digit ZIP so it goes to somebody near you.", 400);
+        who.pool = { kind, zip, urgent: b.urgent === true };
+        id = await nextPro(kind, zip);
+      } else {
+        const { data } = await (await supabaseServer()).from("channels").select("id").eq("slug", slug).eq("status", "live").maybeSingle();
+        id = (data?.id as number | undefined) ?? null;
+      }
+      if (!id) return no("Not available.", 404);
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-      return NextResponse.json(await startShow(ch.id, ip, who, Array.isArray(b.photos) ? b.photos.map(String) : []));
+      return NextResponse.json(await startShow(id, ip, who, Array.isArray(b.photos) ? b.photos.map(String) : []));
     }
     if (b.action === "done") {
       const r = await finishShow(clip(b.guid, 60), clip(b.token, 60));
@@ -31,14 +42,17 @@ export async function POST(req: Request) {
         const { data: ch } = (await supabaseAdmin()?.from("channels").select("owner_id").eq("id", r.rec.channelId).maybeSingle()) ?? { data: null };
         const to = ch?.owner_id ? await ownerEmail(ch.owner_id) : null;
         const { name, town, phone } = r.rec;
-        const heading = `${name}${town ? ` in ${town}` : ""} sent you a video and wants a quote`;
+        const pool = r.rec.pool;
+        const heading = pool
+          ? `${pool.urgent ? "URGENT: " : ""}${pool.kind === "other" ? "A job" : `${showKind(pool.kind)?.label} job`} in ${pool.zip}. ${name} sent a video.`
+          : `${name}${town ? ` in ${town}` : ""} sent you a video and wants a quote`;
         if (to) await sendEmail({ to, subject: heading.replace(/[\r\n]/g, " "), ...renderEmail({
           preheader: "They filmed the job for you.",
           heading,
-          paragraphs: [`${name} filmed the job and picked you to quote it.`, `Their number is ${phone}. Watch it first, then call them or send a video back.`],
+          paragraphs: [pool ? `${name} filmed a job on HubLinkPro and you're next in line for it.${pool.urgent ? " They came in from the emergency page, so call them now." : ""}` : `${name} filmed the job and picked you to quote it.`, `Their number is ${phone}. Watch it first, then call them or send a video back.`],
           button: { label: "Watch it", url: `${SITE_URL}/dashboard/show/${r.rec.guid}` },
           signoff: false,
-          footerNote: "HubLink Show. You get this when somebody sends you a job from your Channel.",
+          footerNote: "HubLink Show. You get this when somebody sends you a job on HubLinkPro.",
         }), log: { channelId: r.rec.channelId, label: "HubLink Show alert to owner" } });
       }
       return NextResponse.json({ ok: true });

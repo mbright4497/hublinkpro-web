@@ -19,6 +19,11 @@ export default function Sos() {
         <h1>Emergency? We&apos;ll find a pro now.</h1>
         <p className="lead">Tell us what&apos;s wrong. We call the on-call pros near you. The first one to say yes is on the way, and you see who and when.</p>
         <SosForm showSmsConsent={SMS_AUTOMATIONS_ENABLED} />
+        <Link href="/show?urgent=1" className="showcard" style={{ margin: "20px 0 0" }}>
+          <span className="showicon" aria-hidden="true">🎥</span>
+          <span><b>Not sure what&apos;s wrong? Show us.</b><small>Film it on your phone and we&apos;ll send it to a local pro.</small></span>
+          <span className="showgo" aria-hidden="true">›</span>
+        </Link>
       </div>
     </>
   );
