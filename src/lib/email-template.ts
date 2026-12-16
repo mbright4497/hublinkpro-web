@@ -77,7 +77,7 @@ export function renderEmail(p: EmailParts): { html: string; text: string } {
 // Sent after Matt sets someone up by hand (submitted their Channel, applied a founding code).
 export function setupEmail(o: { name?: string; channelName?: string; codeMonths?: number; dashboardUrl?: string }): { subject: string; parts: EmailParts } {
   const bits: string[] = [];
-  if (o.channelName) bits.push(`I submitted your Channel (${o.channelName}) so it's in line to go live. I'll take a quick look and publish it.`);
+  if (o.channelName) bits.push(`I submitted your Channel (${o.channelName}) so it can go live.`);
   if (o.codeMonths) bits.push(`I also added your founding code, so you have Pro free for ${o.codeMonths} months. It goes back to Free on its own when the time is up.`);
   return {
     subject: "You're set up on HubLinkPro",
