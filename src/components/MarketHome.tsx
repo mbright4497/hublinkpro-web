@@ -136,7 +136,7 @@ export default async function MarketHome({ market }: { market: Market }) {
       {/* Don't know who to call: film it, and it goes to the next paying pro in line */}
       <Link href="/show" className="showcard home">
         <span className="showicon" aria-hidden="true">🎥</span>
-        <span><b>Not sure who to call? Show us the job.</b><small>Film it on your phone. We send it to one local pro who can quote it.</small></span>
+        <span><b>Send a video. Get a quote.</b><small>Film the job on your phone and a local pro will call you back.</small></span>
         <span className="showgo" aria-hidden="true">›</span>
       </Link>
 
