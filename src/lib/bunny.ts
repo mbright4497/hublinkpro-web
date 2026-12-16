@@ -64,3 +64,20 @@ export async function markWatched(guid: string) {
   });
   return res.ok;
 }
+
+// Thumbnails and animated previews are served from the library's public CDN hostname.
+const cdn = () => process.env.BUNNY_STREAM_CDN_HOST?.trim() || "vz-b971363f-94d.b-cdn.net";
+
+export async function fetchAsset(guid: string, file: "preview.webp" | "thumbnail.jpg"): Promise<Buffer | null> {
+  // Bunny libraries can block requests with no referrer, so try ours, then the player's.
+  for (const referer of ["https://hublinkpro.com/", "https://iframe.mediadelivery.net/"]) {
+    try {
+      const res = await fetch(`https://${cdn()}/${guid}/${file}`, { headers: { Referer: referer }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      console.warn("[HLP-VIDEO] asset", file, res.status, referer);
+    } catch (e) {
+      console.warn("[HLP-VIDEO] asset", file, String(e));
+    }
+  }
+  return null;
+}
