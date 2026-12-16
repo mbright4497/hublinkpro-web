@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
+import VideoLogo from "@/components/VideoLogo";
 import { getVideo, libraryId, parseTitle } from "@/lib/bunny";
 import { SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/env";
 import Player from "./Player";
@@ -79,7 +80,10 @@ export default async function VideoMessage({ params }: { params: Promise<{ id: s
         <div style={label}>Write back</div>
         <Reply id={v.guid} name={ch.name} />
       </div>
-      <p style={{ textAlign: "center", opacity: 0.5, fontSize: 12, marginTop: 28 }}>Sent with <Link href="/">HubLink Video</Link></p>
+      <p style={{ display: "grid", justifyItems: "center", gap: 9, marginTop: 34 }}>
+        <span style={{ fontSize: 10, letterSpacing: ".2em", color: "#7f8ea6", fontWeight: 600 }}>SENT WITH</span>
+        <Link href="/"><VideoLogo size={32} /></Link>
+      </p>
     </main>
   );
 }
