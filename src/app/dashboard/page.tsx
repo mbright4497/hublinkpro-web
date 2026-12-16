@@ -8,6 +8,7 @@ import WorkAddForm from "@/components/WorkAddForm";
 import ShareChannel from "@/components/ShareChannel";
 import AccentPicker from "@/components/AccentPicker";
 import { isPaidTier } from "@/lib/accent";
+import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import TruckLiveCard from "@/components/TruckLiveCard";
 import { SOCIALS } from "@/lib/media";
@@ -228,6 +229,12 @@ export default async function Dashboard({
             <Link href={`/channel/${ch.slug}`} style={{ color: "var(--color-brand2)" }}>
               Preview your Channel →
             </Link>
+          </p>
+        )}
+
+        {ch && tab === "home" && user.email === ADMIN_EMAIL && (
+          <p style={{ margin: "0 0 16px" }}>
+            <a className="btn-primary" href="/dashboard/video">🎥 Send a video (beta, only you see this)</a>
           </p>
         )}
 

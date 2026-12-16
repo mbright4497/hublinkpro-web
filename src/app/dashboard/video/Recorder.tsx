@@ -1,0 +1,138 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import * as tus from "tus-js-client";
+
+const MAX = 180;
+type Phase = "idle" | "live" | "recording" | "working";
+
+export default function Recorder() {
+  const [to, setTo] = useState("");
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [secs, setSecs] = useState(0);
+  const [link, setLink] = useState("");
+  const [pct, setPct] = useState<number | null>(null);
+  const [err, setErr] = useState("");
+  const [copied, setCopied] = useState(false);
+  const view = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const rec = useRef<MediaRecorder | null>(null);
+  const upload = useRef<tus.Upload | null>(null);
+
+  const stopCamera = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
+  useEffect(() => () => stopCamera(), []);
+  useEffect(() => {
+    if (phase !== "recording") return;
+    const t = setInterval(() => setSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [phase]);
+  useEffect(() => { if (secs >= MAX && rec.current?.state === "recording") rec.current.stop(); }, [secs]);
+  useEffect(() => {
+    if (pct === null || pct >= 100) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pct]);
+
+  async function send(file: Blob) {
+    setErr(""); setPhase("working"); setPct(0); setLink("");
+    try {
+      const res = await fetch("/api/video-messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Something went wrong. Try again.");
+      setLink(`${location.origin}/v/${d.guid}`);
+      upload.current = new tus.Upload(file, {
+        endpoint: "https://video.bunnycdn.com/tusupload",
+        retryDelays: [0, 2000, 5000, 10000, 20000, 60000, 60000],
+        headers: { AuthorizationSignature: d.signature, AuthorizationExpire: String(d.expire), VideoId: d.guid, LibraryId: String(d.libraryId) },
+        metadata: { filetype: file.type || "video/mp4" },
+        onProgress: (sent, total) => setPct(Math.min(99, Math.round((sent / total) * 100))),
+        onSuccess: () => setPct(100),
+        onError: () => setErr("The upload stopped. Check your signal and tap Try again."),
+      });
+      upload.current.start();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setPhase("idle"); setPct(null);
+    }
+  }
+
+  async function openCamera() {
+    setErr("");
+    try {
+      stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
+      setPhase("live");
+      requestAnimationFrame(() => { if (view.current) { view.current.srcObject = stream.current; void view.current.play(); } });
+    } catch {
+      setErr("Couldn't open the camera. Allow camera and microphone, or pick a video from your phone.");
+    }
+  }
+
+  function start() {
+    if (!stream.current) return;
+    const type = ["video/mp4", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+    const chunks: Blob[] = [];
+    const r = new MediaRecorder(stream.current, { mimeType: type, videoBitsPerSecond: 2_500_000 });
+    r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = () => { stopCamera(); void send(new Blob(chunks, { type: r.mimeType })); };
+    rec.current = r;
+    setSecs(0); r.start(1000); setPhase("recording");
+  }
+
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const probe = document.createElement("video");
+    const url = URL.createObjectURL(f);
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      if (probe.duration > MAX + 5) return setErr("Keep it under 3 minutes.");
+      stopCamera(); void send(f);
+    };
+    probe.onerror = () => { URL.revokeObjectURL(url); setErr("That file doesn't look like a video."); };
+    probe.src = url;
+  }
+
+  const msg = `${to ? `Hey ${to}, ` : ""}I made you a quick video: ${link}`;
+  const big = { padding: "14px 18px", fontSize: 17, textAlign: "center" as const };
+
+  if (phase === "working")
+    return (
+      <div style={{ display: "grid", gap: 12 }}>
+        {link ? <>
+          <p style={{ margin: 0 }}>Your link is ready. You can send it now.</p>
+          <a className="btn-primary" style={big} href={`sms:?&body=${encodeURIComponent(msg)}`}>Text it</a>
+          <a className="btn-ghost" style={big} href={`mailto:?subject=${encodeURIComponent("I made you a quick video")}&body=${encodeURIComponent(msg)}`}>Email it</a>
+          <button type="button" className="btn-ghost" style={big} onClick={() => { void navigator.clipboard.writeText(link).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy link"}</button>
+          <p className="lead" style={{ fontSize: 14, margin: 0 }}>{pct === 100 ? "Uploaded." : `Uploading ${pct ?? 0}%. Keep this page open until it says Uploaded.`}</p>
+        </> : <p>Getting your link…</p>}
+        {err && <><p className="note">{err}</p><button type="button" className="btn-primary" onClick={() => { setErr(""); upload.current?.start(); }}>Try again</button></>}
+        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(false); }}>Make another</button>}
+      </div>
+    );
+
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      {phase !== "recording" && (
+        <label className="field">
+          <span>Who&apos;s it for? First name, optional</span>
+          <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={40} placeholder="Sarah" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
+        </label>
+      )}
+      {phase !== "idle" && (
+        <video ref={view} muted playsInline style={{ width: "100%", maxHeight: "55vh", background: "#000", borderRadius: 14, objectFit: "cover", transform: "scaleX(-1)" }} />
+      )}
+      {phase === "idle" && <button type="button" className="btn-primary" style={big} onClick={openCamera}>Record a video</button>}
+      {phase === "live" && <button type="button" className="btn-primary" style={big} onClick={start}>● Start recording</button>}
+      {phase === "recording" && <button type="button" className="btn-primary" style={{ ...big, background: "#e0342c" }} onClick={() => rec.current?.stop()}>■ Stop · {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</button>}
+      {phase !== "recording" && (
+        <label className="btn-ghost" style={{ ...big, cursor: "pointer" }}>
+          Pick one from my phone
+          <input type="file" accept="video/*" hidden onChange={pick} />
+        </label>
+      )}
+      {err && <p className="note">{err}</p>}
+    </div>
+  );
+}
