@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import * as tus from "tus-js-client";
 import Extras from "./Extras";
 
@@ -7,6 +8,7 @@ const MAX = 180;
 type Phase = "idle" | "live" | "recording" | "working";
 
 export default function Recorder() {
+  const router = useRouter();
   const [to, setTo] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [secs, setSecs] = useState(0);
@@ -23,6 +25,12 @@ export default function Recorder() {
 
   const stopCamera = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
   useEffect(() => () => stopCamera(), []);
+  // Coming back to the page with the Back button restores it from memory, old name and all.
+  useEffect(() => {
+    const fresh = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); };
+    window.addEventListener("pageshow", fresh);
+    return () => window.removeEventListener("pageshow", fresh);
+  }, []);
   useEffect(() => {
     if (phase !== "recording") return;
     const t = setInterval(() => setSecs((s) => s + 1), 1000);
@@ -173,7 +181,7 @@ export default function Recorder() {
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>Add a note or paperwork</summary>
           <Extras id={link.split("/v/")[1]} />
         </details>}
-        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); }}>Make another</button>}
+        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); setSecs(0); setErr(""); router.refresh(); }}>Make another</button>}
       </div>
     );
 
@@ -182,7 +190,7 @@ export default function Recorder() {
       {phase !== "recording" && (
         <label className="field">
           <span>Who&apos;s it for? We&apos;ll tell you when they watch it.</span>
-          <input value={to} onChange={(e) => { setTo(e.target.value); setErr(""); }} maxLength={40} placeholder="Sarah, or Joe at Bristol Fence" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
+          <input name="hublink-video-recipient" autoComplete="off" value={to} onChange={(e) => { setTo(e.target.value); setErr(""); }} maxLength={40} placeholder="Sarah, or Joe at Bristol Fence" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
         </label>
       )}
       {phase !== "idle" && (
