@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const d = await load((await params).id);
   if (!d) return { title: "HubLinkPro", robots: { index: false } };
   const title = d.t.to ? `${d.t.to}, ${d.ch.name} sent you a video` : `${d.ch.name} sent you a video`;
-  return { title, robots: { index: false }, openGraph: { title, images: d.ch.logo_url ? [d.ch.logo_url] : undefined } };
+  return { title, robots: { index: false }, openGraph: { title, images: [`https://hublinkpro.com/v/${d.v.guid}/poster.jpg`] } };
 }
 
 export default async function VideoMessage({ params }: { params: Promise<{ id: string }> }) {

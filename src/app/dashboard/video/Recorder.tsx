@@ -12,7 +12,9 @@ export default function Recorder() {
   const [link, setLink] = useState("");
   const [pct, setPct] = useState<number | null>(null);
   const [err, setErr] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [gif, setGif] = useState<File | null>(null);
+  const [gifWait, setGifWait] = useState(true);
   const view = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
@@ -33,7 +35,59 @@ export default function Recorder() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [pct]);
 
+  // Once the upload lands, wait for the moving preview (Bunny takes a little while to make it).
+  useEffect(() => {
+    if (pct !== 100 || !link) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const began = Date.now();
+    const poll = async () => {
+      try {
+        const res = await fetch(`${link}/preview.gif`);
+        if (res.ok) {
+          const blob = await res.blob();
+          if (!stop) { setGif(new File([blob], "video.gif", { type: "image/gif" })); setGifWait(false); }
+          return;
+        }
+      } catch {}
+      if (stop) return;
+      if (Date.now() - began > 180_000) return setGifWait(false);
+      timer = setTimeout(poll, 4000);
+    };
+    void poll();
+    return () => { stop = true; clearTimeout(timer); };
+  }, [pct, link]);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = link; document.body.appendChild(t); t.select();
+      const ok = document.execCommand("copy"); t.remove();
+      if (!ok) return setErr("Couldn't copy. Press and hold the link to copy it.");
+    }
+    setCopied("link");
+  }
+
+  async function copyForEmail() {
+    const html = `<a href="${link}"><img src="${link}/preview.gif" width="280" alt="Play my video" style="border-radius:12px;display:block"></a><p><a href="${link}">Watch my video</a></p>`;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([link], { type: "text/plain" }) })]);
+      setCopied("email");
+    } catch {
+      setErr("This browser won't copy pictures. Use Copy link instead.");
+    }
+  }
+
+  function textIt(e: React.MouseEvent) {
+    if (!gif || !navigator.canShare?.({ files: [gif] })) return; // falls through to the sms: link
+    e.preventDefault();
+    void navigator.share({ files: [gif], text: msg }).catch(() => {});
+  }
+
   async function send(file: Blob) {
+    setGif(null); setGifWait(true); setCopied("");
     setErr(""); setPhase("working"); setPct(0); setLink("");
     try {
       const res = await fetch("/api/video-messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to }) });
@@ -102,13 +156,20 @@ export default function Recorder() {
       <div style={{ display: "grid", gap: 12 }}>
         {link ? <>
           <p style={{ margin: 0 }}>Your link is ready. You can send it now.</p>
-          <a className="btn-primary" style={big} href={`sms:?&body=${encodeURIComponent(msg)}`}>Text it</a>
+          {pct === 100 && gifWait && <p className="lead" style={{ fontSize: 14, margin: 0 }}>Getting your preview… give it half a minute, or send the plain link now.</p>}
+          {gif && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`${link}/preview.gif`} alt="Your video preview" style={{ width: 200, borderRadius: 14, justifySelf: "center" }} />
+          )}
+          <a className="btn-primary" style={big} href={`sms:?&body=${encodeURIComponent(msg)}`} onClick={textIt}>Text it</a>
+          {gif && <button type="button" className="btn-ghost" style={big} onClick={copyForEmail}>{copied === "email" ? "Copied. Paste it into your email." : "Copy for email, with the moving preview"}</button>}
           <a className="btn-ghost" style={big} href={`mailto:?subject=${encodeURIComponent("I made you a quick video")}&body=${encodeURIComponent(msg)}`}>Email it</a>
-          <button type="button" className="btn-ghost" style={big} onClick={() => { void navigator.clipboard.writeText(link).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy link"}</button>
+          <button type="button" className="btn-ghost" style={big} onClick={copyLink}>{copied === "link" ? "Copied" : "Copy link"}</button>
+          <input readOnly value={link} aria-label="Video link" onFocus={(e) => e.target.select()} style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: 10, fontSize: 14 }} />
           <p className="lead" style={{ fontSize: 14, margin: 0 }}>{pct === 100 ? "Uploaded." : `Uploading ${pct ?? 0}%. Keep this page open until it says Uploaded.`}</p>
         </> : <p>Getting your link…</p>}
-        {err && <><p className="note">{err}</p><button type="button" className="btn-primary" onClick={() => { setErr(""); upload.current?.start(); }}>Try again</button></>}
-        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(false); }}>Make another</button>}
+        {err && <><p className="note">{err}</p>{pct !== 100 && <button type="button" className="btn-primary" onClick={() => { setErr(""); upload.current?.start(); }}>Try again</button>}</>}
+        {pct === 100 && <button type="button" className="btn-ghost" style={big} onClick={() => { setPhase("idle"); setTo(""); setLink(""); setPct(null); setCopied(""); setGif(null); setGifWait(true); }}>Make another</button>}
       </div>
     );
 
