@@ -18,6 +18,8 @@ export async function setChannelStatus(formData: FormData) {
   await supabase.from("channels").update({ status }).eq("id", id);
   revalidatePath("/admin");
   revalidatePath(`/admin/channel/${id}`);
+  revalidatePath("/"); // so they show up on (or drop off) the homepage right away
+  revalidatePath("/channel", "layout");
 }
 
 export async function markMessageRead(formData: FormData) {

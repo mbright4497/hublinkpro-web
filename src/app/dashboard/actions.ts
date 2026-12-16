@@ -114,7 +114,8 @@ export async function saveChannel(formData: FormData) {
       ? { sms_consent: true, sms_consent_text: SMS_CONSENT_TEXT, sms_consent_at: new Date().toISOString() }
       : {};
 
-  const wantsReview = intent === "submit";
+  // Saving is publishing: once there's a name and a category, a draft goes live. Nobody has to find a second button.
+  const wantsReview = intent === "submit" || !!fields.network_id;
   const status = wantsReview && (!current || current.status === "draft") ? "pending" : undefined;
 
   let publishId = current?.id ?? null;
@@ -159,8 +160,8 @@ export async function saveChannel(formData: FormData) {
   redirect(status === "pending" ? "/dashboard?submitted=1" : "/dashboard?saved=1");
 }
 
-// Quick start: five answers become a draft Channel. Copy is a plain template built only from what the owner typed.
-// Nothing goes live from here; the owner reviews it and presses Publish.
+// Quick start: five answers become a live Channel. Copy is a plain template built only from what the owner typed.
+// It goes live right away; the owner adds to it afterward and Matt can pause it.
 export async function quickStart(formData: FormData) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
@@ -179,7 +180,7 @@ export async function quickStart(formData: FormData) {
 
   const copy = starterCopy({ name, services, city });
   const slug = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
-  const { error } = await supabase.from("channels").insert({
+  const { data: made, error } = await supabase.from("channels").insert({
     owner_id: user.id,
     slug,
     name,
@@ -190,12 +191,14 @@ export async function quickStart(formData: FormData) {
     tagline: copy.tagline,
     description: copy.description,
     hero_image_url: mediaUrl(formData.get("hero_image_url"), user.id),
-    status: "draft",
-  });
+    status: "pending",
+  }).select("id").single();
   if (error) redirect("/dashboard?error=save");
 
+  await publishPending({ id: made.id });
+  refreshPublicPages();
   revalidatePath("/dashboard");
-  redirect("/dashboard?tab=home&started=1");
+  redirect("/dashboard?tab=home&submitted=1");
 }
 
 // One-tap publish from the dashboard Home tab: the same "pending" step as the form's publish button,

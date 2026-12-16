@@ -630,7 +630,8 @@ export default async function Dashboard({
               <input name="phone" type="tel" required maxLength={30} placeholder="(423) 555-1234" />
             </div>
             <MediaField name="hero_image_url" kind="hero" userId={user.id} label="5. A photo of your work" help="Take one with your phone. A wide photo of your best job or your crew works best. You can skip it for now." />
-            <button className="btn-primary" type="submit">Build my Channel</button>
+            <button className="btn-primary" type="submit">Build my Channel and go live</button>
+            <p style={{ fontSize: 13, marginTop: 10 }}>It goes live as soon as you hit this. You can change anything afterward.</p>
             <p style={{ fontSize: 13, marginTop: 14 }}>
               <Link href="/dashboard?full=1" style={{ color: "var(--color-brand2)" }}>Prefer the full form? →</Link>
             </p>
@@ -742,7 +743,9 @@ export default async function Dashboard({
               </span>
             </label>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-              <button className="btn-ghost" type="submit" name="intent" value="save">{!ch || ch.status === "draft" ? "Save draft" : "Save changes"}</button>
+              {ch && ch.status !== "draft" && (
+                <button className="btn-ghost" type="submit" name="intent" value="save">Save changes</button>
+              )}
               {(!ch || ch.status === "draft") && (
                 <button className="btn-primary" type="submit" name="intent" value="submit">
                   Publish my Channel
