@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { canUseVideo } from "@/lib/video-access";
 import { MONTHLY_CAP, bunnyReady, createVideo, listVideos, makeTitle } from "@/lib/bunny";
 
 // Starts a video message: makes an empty video on Bunny and hands the browser a one-video upload signature.
@@ -8,7 +8,7 @@ import { MONTHLY_CAP, bunnyReady, createVideo, listVideos, makeTitle } from "@/l
 export async function POST(req: Request) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== ADMIN_EMAIL) return NextResponse.json({ error: "Not available." }, { status: 403 });
+  if (!user || !(await canUseVideo(user))) return NextResponse.json({ error: "Not available." }, { status: 403 });
   if (!bunnyReady()) return NextResponse.json({ error: "Video isn't set up on this deployment." }, { status: 503 });
   const { data: ch } = await supabase.from("channels").select("id").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
   if (!ch) return NextResponse.json({ error: "Create your Channel first." }, { status: 400 });

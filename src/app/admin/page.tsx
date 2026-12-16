@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { testTips, sendTips } from "./tips-actions";
+import { sendFeature } from "./feature-actions";
 import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +44,8 @@ function missing(s: Signup) {
   return m;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string; tips?: string }> }) {
-  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "", tips = "" } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string; tips?: string; feature?: string }> }) {
+  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "", tips = "", feature = "" } = await searchParams;
   // HQ opens one section at a time (?view=signups). No view = the whole admin page, as before.
   const show = (k: string) => !view || view === k;
   const supabase = await supabaseServer();
@@ -110,7 +111,19 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {view === "signups" && mailed === "sent" && <p className="note ok">Email sent.</p>}
         {view === "signups" && (mailed === "failed" || mailed === "invalid") && <p className="note">The email didn&apos;t send.{why ? ` Reason: ${why}` : ""}</p>}
         <section hidden={!show("email")}>
-        <h1>Tips email</h1>
+        <h1>HubLink Video email</h1>
+        <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>To Cory and Chrystal, from support@. Send yourself the test first. Each one only goes once.</p>
+        {feature && <p className="note ok">{feature}</p>}
+        {(["cory", "chrystal"] as const).map((who) => (
+          <form key={who} action={sendFeature} className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+            <input type="hidden" name="who" value={who} />
+            <strong style={{ minWidth: 70, textTransform: "capitalize" }}>{who}</strong>
+            <button className="btn-ghost" type="submit" name="mode" value="test">Send test to me</button>
+            <label style={{ fontSize: 13 }}><input type="checkbox" name="sure" /> I read the test</label>
+            <button className="btn-primary" type="submit" name="mode" value="real" style={{ textTransform: "capitalize" }}>Send to {who}</button>
+          </form>
+        ))}
+        <h1 style={{ marginTop: 28 }}>Tips email</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>&ldquo;How to get calls off your Channel,&rdquo; from support@. Goes once to everybody who signed up and confirmed their email, except people who opted out.</p>
         {tips && <p className="note ok">{tips}</p>}
         <div className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 28 }}>

@@ -7,9 +7,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { GUID, createVideo, deleteVideo, getVideo } from "@/lib/bunny";
 import { cleanName, purge, uploadUrl } from "@/lib/video-extras";
 import { showKind } from "@/lib/show-kinds";
+import { MEMBER_SLUGS } from "@/lib/video-access";
 
 // Testing on our own Channel first. Add a slug here to turn it on for that pro.
-const SLUGS = new Set(["hublinkpro"]);
+const SLUGS = new Set(["hublinkpro", ...MEMBER_SLUGS]);
 export const showOn = (slug: string) => SLUGS.has(slug);
 
 export const MAX_PHOTOS = 5;
@@ -21,6 +22,8 @@ export type Show = {
   at: string; sent: boolean; token: string;
   // Set when the homeowner didn't pick a pro and we handed it to the next one in line.
   pool?: { kind: string; zip: string; urgent: boolean };
+  // A home value request. The address is kept in `town`.
+  home?: boolean;
 };
 
 const store = () => {
@@ -73,7 +76,7 @@ export async function nextPro(kind: string, zip: string): Promise<number | null>
   return (house?.id as number | undefined) ?? null;
 }
 
-export async function startShow(channelId: number, ip: string, who: Pick<Show, "name" | "phone" | "town" | "note" | "pool">, photos: string[]) {
+export async function startShow(channelId: number, ip: string, who: Pick<Show, "name" | "phone" | "town" | "note" | "pool" | "home">, photos: string[]) {
   const day = today();
   const person = `showlimit/${day}/ip-${createHash("sha256").update(ip).digest("hex").slice(0, 20)}`;
   const chan = `showlimit/${day}/ch-${channelId}`;
