@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadOwned } from "@/lib/video-owner";
-import { cleanName, getExtras, removeFile, saveNote, uploadUrl, MAX_FILES } from "@/lib/video-extras";
+import { cleanName, getExtras, getState, removeFile, saveNote, uploadUrl, MAX_FILES } from "@/lib/video-extras";
 
 const no = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -16,6 +16,8 @@ export async function POST(req: Request) {
   if (!d?.isOwner) return no("Not available.", 403);
   const guid = d.v.guid;
   try {
+    if ((b.action === "note" || b.action === "upload") && (await getState(guid)).shown)
+      return no("This video is on your public page. Take it off your page first.", 409);
     if (b.action === "note" || b.action === "private") {
       await saveNote(guid, b.action, String(b.text ?? "").trim().slice(0, 2000));
       return NextResponse.json({ ok: true });

@@ -7,6 +7,9 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { SOCIALS, reel } from "@/lib/media";
 import { youtubeVideoEmbed, youtubeChannelEmbed } from "@/lib/youtube";
 import ShareChannel from "@/components/ShareChannel";
+import ChannelVideos from "@/components/ChannelVideos";
+import { onPage } from "@/lib/video-extras";
+import { libraryId } from "@/lib/bunny";
 import WorkGallery, { type WorkItem } from "@/components/WorkGallery";
 import BookTime from "@/components/BookTime";
 import { addDays, dayKey } from "@/lib/booking";
@@ -103,6 +106,7 @@ export default async function ChannelPage({
     .order("sort_order")
     .order("id");
   const work = (workData ?? []) as WorkItem[];
+  const shownVideos = c.status === "live" ? await onPage(c.id) : [];
   const shareUrl = `https://hublinkpro.com/channel/${c.slug}`;
   const isLive = c.status === "live";
   const sosAnswer = isLive && c.tier === "pro" ? (await answerStat(c.id)).medianMin : null;
@@ -301,6 +305,8 @@ export default async function ChannelPage({
         )}
 
         <WorkGallery items={work} name={c.name} heading={c.slug === "hublinkpro" ? "See what HubLinkPro does" : "Our work"} adder={isOwner && user ? { userId: user.id, action: addPortfolioItem } : undefined} />
+
+        <ChannelVideos ids={shownVideos} libraryId={libraryId()} name={c.name} />
 
         {reels.length > 0 && (
           <>

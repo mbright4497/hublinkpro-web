@@ -105,3 +105,36 @@ export async function addReply(guid: string, text: string) {
   await writeJson(`${guid}/replies/${Date.now()}-${crypto.randomUUID()}.json`, { text, at: new Date().toISOString() });
   return true;
 }
+
+// Saved = keep it. Shown = it's on the owner's public Channel page. A shown video's recipient name is
+// taken off the Bunny title (the public sees that) and parked here until it comes off the page.
+export type VideoState = { saved: boolean; shown: boolean; to: string };
+
+export async function getState(guid: string): Promise<VideoState> {
+  const s = supabaseAdmin() ? await readJson<Partial<VideoState>>(`${guid}/state.json`) : null;
+  return { saved: !!s?.saved, shown: !!s?.shown, to: s?.to ?? "" };
+}
+
+export const setState = (guid: string, state: VideoState) => writeJson(`${guid}/state.json`, state);
+
+export async function setOnPage(channelId: number, guid: string, on: boolean) {
+  if (on) return writeJson(`shown/${channelId}/${guid}`, {});
+  const { error } = await (await bucket()).remove([`shown/${channelId}/${guid}`]);
+  if (error) throw error;
+}
+
+export async function onPage(channelId: number): Promise<string[]> {
+  if (!supabaseAdmin()) return [];
+  try { return (await list(`shown/${channelId}`)).map((o) => o.name); } catch { return []; }
+}
+
+export async function purge(guid: string) {
+  const b = await bucket();
+  const paths: string[] = [];
+  for (const dir of [guid, `${guid}/files`, `${guid}/opened`, `${guid}/replies`])
+    paths.push(...(await list(dir)).map((o) => `${dir}/${o.name}`));
+  if (paths.length) {
+    const { error } = await b.remove(paths);
+    if (error) throw error;
+  }
+}
