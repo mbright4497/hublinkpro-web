@@ -81,3 +81,13 @@ export async function fetchAsset(guid: string, file: "preview.webp" | "thumbnail
   }
   return null;
 }
+
+export async function setTitle(guid: string, title: string) {
+  const res = await call(`/videos/${guid}`, { method: "POST", body: JSON.stringify({ title }) });
+  if (!res.ok) throw new Error(`Bunny rename ${res.status}`);
+}
+
+export async function deleteVideo(guid: string) {
+  const res = await call(`/videos/${guid}`, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) throw new Error(`Bunny delete ${res.status}`);
+}
