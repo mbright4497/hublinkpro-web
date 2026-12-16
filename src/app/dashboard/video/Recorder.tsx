@@ -148,7 +148,9 @@ export default function Recorder() {
     probe.src = url;
   }
 
-  const msg = `${to ? `Hey ${to}, ` : ""}I made you a quick video: ${link}`;
+  const named = to.trim().length > 0;
+  const needName = () => setErr("Type who it's for first, so we can tell you when they watch it.");
+  const msg = `${named ? `Hey ${to.trim().split(/ at |,/)[0]}, ` : ""}I made you a quick video: ${link}`;
   const big = { padding: "14px 18px", fontSize: 17, textAlign: "center" as const };
 
   if (phase === "working")
@@ -177,20 +179,20 @@ export default function Recorder() {
     <div style={{ display: "grid", gap: 12 }}>
       {phase !== "recording" && (
         <label className="field">
-          <span>Who&apos;s it for? First name, optional</span>
-          <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={40} placeholder="Sarah" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
+          <span>Who&apos;s it for? We&apos;ll tell you when they watch it.</span>
+          <input value={to} onChange={(e) => { setTo(e.target.value); setErr(""); }} maxLength={40} placeholder="Sarah, or Joe at Bristol Fence" style={{ width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: "12px", fontSize: 16 }} />
         </label>
       )}
       {phase !== "idle" && (
         <video ref={view} muted playsInline style={{ width: "100%", maxHeight: "55vh", background: "#000", borderRadius: 14, objectFit: "cover", transform: "scaleX(-1)" }} />
       )}
-      {phase === "idle" && <button type="button" className="btn-primary" style={big} onClick={openCamera}>Record a video</button>}
-      {phase === "live" && <button type="button" className="btn-primary" style={big} onClick={start}>● Start recording</button>}
+      {phase === "idle" && <button type="button" className="btn-primary" style={big} onClick={() => (named ? openCamera() : needName())}>Record a video</button>}
+      {phase === "live" && <button type="button" className="btn-primary" style={big} onClick={() => (named ? start() : needName())}>● Start recording</button>}
       {phase === "recording" && <button type="button" className="btn-primary" style={{ ...big, background: "#e0342c" }} onClick={() => rec.current?.stop()}>■ Stop · {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</button>}
       {phase !== "recording" && (
         <label className="btn-ghost" style={{ ...big, cursor: "pointer" }}>
           Pick one from my phone
-          <input type="file" accept="video/*" hidden onChange={pick} />
+          <input type="file" accept="video/*" hidden onClick={(e) => { if (!named) { e.preventDefault(); needName(); } }} onChange={pick} />
         </label>
       )}
       {err && <p className="note">{err}</p>}
