@@ -117,7 +117,9 @@ export default async function MarketHome({ market }: { market: Market }) {
   const trucks = local.filter((b) => b.foodTruck);
   const networkRows = NETWORKS.filter((n) => n.id !== "food")
     .map((n) => ({ n, items: local.filter((b) => b.networkId === n.id) }))
-    .filter((r) => r.items.length > 0);
+    // "Meet your neighbors" already shows everyone. A category gets its own row once it has enough
+    // people to be worth browsing; until then it would just repeat the same faces.
+    .filter((r) => r.items.length >= 4);
   return (
     <>
       <Nav market={market} />
