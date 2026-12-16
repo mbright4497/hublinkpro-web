@@ -112,7 +112,7 @@ export default function Recorder() {
         }
       } catch {}
       if (stop) return;
-      if (Date.now() - began > 180_000) return setGifWait(false);
+      if (Date.now() - began > 600_000) return setGifWait(false);
       timer = setTimeout(poll, 4000);
     };
     void poll();
@@ -213,8 +213,8 @@ export default function Recorder() {
     return (
       <div style={{ display: "grid", gap: 12 }}>
         {link ? <>
-          <p style={{ margin: 0 }}>Your video is made. Give it a minute and send it.</p>
-          {pct === 100 && gifWait && <p className="lead" style={{ fontSize: 14, margin: 0 }}>Getting your preview… give it half a minute.</p>}
+          <p style={{ margin: 0 }}>{gif ? "Your video is ready. Send it." : "Your video is made."}</p>
+          {pct === 100 && gifWait && <p className="lead" style={{ fontSize: 14, margin: 0 }}>Processing your video. This can take a few minutes. Keep this page open and Text it will light up when it&apos;s ready to play.</p>}
           {gif && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`${link}/preview.gif`} alt="Your video preview" style={{ width: 200, borderRadius: 14, justifySelf: "center" }} />
@@ -223,7 +223,7 @@ export default function Recorder() {
           {prep === "failed" && <p className="note" role="alert">Your message or attachment didn&apos;t save. Check it under &quot;Add a note or paperwork&quot; before you send this.</p>}
           {pct === 100 && (gif || !gifWait) && prep !== "saving"
             ? <a className="btn-primary" style={big} href={`sms:?&body=${encodeURIComponent(link)}`}>Text it</a>
-            : <span className="btn-primary" style={{ ...big, opacity: 0.5 }} aria-disabled>Text it (getting your picture ready…)</span>}
+            : <span className="btn-primary" style={{ ...big, opacity: 0.5 }} aria-disabled>Text it (waiting on your video…)</span>}
           {gif && <button type="button" className="btn-ghost" style={big} onClick={copyForEmail}>{copied === "email" ? "Copied. Paste it into your email." : "Copy for email, with the moving preview"}</button>}
           <a className="btn-ghost" style={big} href={`mailto:?subject=${encodeURIComponent("I made you a quick video")}&body=${encodeURIComponent(msg)}`}>Email it</a>
           <button type="button" className="btn-ghost" style={big} onClick={copyLink}>{copied === "link" ? "Copied" : "Copy link"}</button>
