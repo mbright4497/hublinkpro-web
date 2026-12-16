@@ -12,7 +12,7 @@ export default function Manage({ id, saved, shown }: { id: string; saved: boolea
     try {
       const res = await fetch("/api/video-messages/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
       if (!res.ok) { setErr(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "That didn't work. Try again."); return; }
-      if (action === "delete") router.replace("/dashboard/video");
+      if (action === "delete") router.replace("/dashboard/video/sent");
       router.refresh();
     } catch { setErr("That didn't work. Check your signal and try again."); }
     finally { setBusy(""); }
