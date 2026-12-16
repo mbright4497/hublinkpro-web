@@ -46,7 +46,7 @@ export function buildNudgeParts(kind: "day1" | "day5", c: Candidate): { subject:
       ? {
           subject: "You're signed up. Your Channel is next",
           parts: { preheader: "It takes about five minutes.", heading: "Your Channel is next", optoutUrl,
-            paragraphs: ["You signed up for HubLinkPro but haven't built your Channel yet. It's a short form: your name, what you do, and a logo.", "Then press Publish my Channel and I'll take a quick look and get you live.", reply],
+            paragraphs: ["You signed up for HubLinkPro but haven't built your Channel yet. It's a short form: your name, what you do, and a logo.", "Then press Publish my Channel and you're live.", reply],
             button: { label: "Build my Channel", url: link } },
         }
       : {

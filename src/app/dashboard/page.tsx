@@ -35,7 +35,7 @@ const ERRORS: Record<string, string> = {
 };
 const STATUS_TEXT: Record<string, string> = {
   draft: "Draft — only you can see it",
-  pending: "Almost live — we're taking a quick look",
+  pending: "Publishing",
   live: "Live on HubLinkPro",
   paused: "Paused — not visible to the public",
 };
@@ -192,8 +192,8 @@ export default async function Dashboard({
           <section className="publishcard">
             <h2>Your Channel isn&apos;t live yet</h2>
             <p>
-              Right now only you can see it. When it looks good, press <b>Publish my Channel</b>. We take a quick
-              look, then it goes live, usually within a day. You can keep editing any time.
+              Right now only you can see it. When it looks good, press <b>Publish my Channel</b> and it&apos;s live.
+              You can keep editing any time.
             </p>
             <ul className="pubcheck">
               {[
@@ -218,7 +218,7 @@ export default async function Dashboard({
         )}
         {sp.submitted && (
           <p className="note ok">
-            You&apos;re in line to go live. We&apos;ll take a quick look and put it up, usually within a day. You can keep editing meanwhile.
+            {ch?.status === "live" ? <>You&apos;re live. Send your link to anybody. You can keep editing any time.</> : <>Got it. Your Channel is publishing now.</>}
           </p>
         )}
         {ch && (

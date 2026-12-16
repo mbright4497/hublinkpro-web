@@ -12,6 +12,7 @@ import { bgAllowed } from "@/lib/background";
 import { SOS_CATEGORIES } from "@/lib/sos-categories";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseServices, starterCopy } from "@/lib/starter";
+import { publishPending, refreshPublicPages } from "@/lib/autopublish";
 
 const SMS_CONSENT_TEXT =
   "I agree to receive text messages from HubLinkPro about my Channel, my leads, and my account. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.";
@@ -116,6 +117,7 @@ export async function saveChannel(formData: FormData) {
   const wantsReview = intent === "submit";
   const status = wantsReview && (!current || current.status === "draft") ? "pending" : undefined;
 
+  let publishId = current?.id ?? null;
   if (current) {
     const { error } = await supabase
       .from("channels")
@@ -124,10 +126,13 @@ export async function saveChannel(formData: FormData) {
     if (error) redirect("/dashboard?error=save");
   } else {
     const slug = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
-    const { error } = await supabase
+    const { data: made, error } = await supabase
       .from("channels")
-      .insert({ ...fields, ...accentField, ...bgField, ...consentFields, owner_id: user.id, slug, status: status ?? "draft" });
+      .insert({ ...fields, ...accentField, ...bgField, ...consentFields, owner_id: user.id, slug, status: status ?? "draft" })
+      .select("id")
+      .single();
     if (error) redirect("/dashboard?error=save");
+    publishId = made.id;
   }
 
   // Best-effort lead hand-off to GHL when a Channel is submitted. Never blocks the owner.
@@ -146,6 +151,8 @@ export async function saveChannel(formData: FormData) {
       }),
     }).catch((e) => console.error("[HLP-INTAKE] webhook error", String(e)));
   }
+
+  if (status === "pending" && publishId) await publishPending({ id: publishId });
 
   revalidatePath("/"); // the homepage poster shows this Channel's logo
   revalidatePath("/channel", "layout");
@@ -203,6 +210,8 @@ export async function publishChannel() {
   if (!ch.name?.trim() || !ch.network_id) redirect("/dashboard?tab=look&error=publish");
   const { error } = await supabase.from("channels").update({ status: "pending" }).eq("id", ch.id);
   if (error) redirect("/dashboard?error=save");
+  await publishPending({ id: ch.id });
+  refreshPublicPages();
   revalidatePath("/dashboard");
   redirect("/dashboard?submitted=1");
 }
