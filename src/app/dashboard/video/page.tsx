@@ -31,7 +31,7 @@ export default async function VideoMessagesPage() {
             {videos.map((v) => {
               const t = parseTitle(v.title);
               return (
-                <Link key={v.guid} href={`/v/${v.guid}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: 12, border: "1px solid var(--color-line)", borderRadius: 10 }}>
+                <Link key={v.guid} href={`/dashboard/video/${v.guid}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: 12, border: "1px solid var(--color-line)", borderRadius: 10 }}>
                   <span>{t?.to || "No name"}</span>
                   <span style={{ opacity: 0.7, fontSize: 14 }}>{watchedAt(v) ? "Watched" : "Not watched yet"}</span>
                 </Link>

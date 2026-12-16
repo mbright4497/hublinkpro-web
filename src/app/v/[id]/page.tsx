@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getVideo, libraryId, parseTitle } from "@/lib/bunny";
 import { SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/env";
 import Player from "./Player";
+import Reply from "./Reply";
+import { getExtras } from "@/lib/video-extras";
 
 export const dynamic = "force-dynamic";
 
@@ -29,22 +31,51 @@ export default async function VideoMessage({ params }: { params: Promise<{ id: s
   const d = await load((await params).id);
   if (!d || d.v.status >= 5) notFound();
   const { ch, t, v } = d;
+  const extras = await getExtras(v.guid);
+  const first = t.to.split(/ at |,/)[0].trim();
+  const phone = ch.phone?.replace(/[^\d+]/g, "");
+  const card = { background: "#101b30", border: "1px solid #21314f", borderRadius: 18, padding: 15, marginTop: 14 };
+  const label = { fontSize: 11, letterSpacing: ".12em", color: "#f09a52", fontWeight: 700, marginBottom: 8, textTransform: "uppercase" as const };
+  const action = { flex: 1, justifyContent: "center", textAlign: "center" as const, padding: "13px 8px" };
   return (
-    <main style={{ maxWidth: 460, margin: "0 auto", padding: "24px 16px 48px", color: "#fff" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+    <main style={{ maxWidth: 460, margin: "0 auto", padding: "16px 16px 48px", color: "#fff" }}>
+      <Player id={v.guid} libraryId={libraryId()} ready={v.status === 3 || v.status === 4} name={ch.name} />
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}>
         {ch.logo_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ch.logo_url} alt="" width={48} height={48} style={{ borderRadius: 12, objectFit: "cover" }} />
+          <img src={ch.logo_url} alt="" width={68} height={68} style={{ borderRadius: 18, objectFit: "contain", background: "#fff", flexShrink: 0 }} />
         )}
         <div>
-          <div style={{ fontWeight: 700 }}>{ch.name}</div>
-          <div style={{ opacity: 0.7, fontSize: 14 }}>{t.to ? `has a message for ${t.to}` : "sent you a video"}</div>
+          <h1 style={{ fontSize: 21, fontWeight: 700, margin: 0, lineHeight: 1.25 }}>{first ? `${first}, this is for you` : "This is for you"}</h1>
+          <div style={{ color: "#9fb0ca", fontSize: 14 }}>from {ch.name}</div>
         </div>
       </div>
-      <Player id={v.guid} libraryId={libraryId()} ready={v.status === 3 || v.status === 4} name={ch.name} />
-      <div style={{ display: "grid", gap: 10, marginTop: 18 }}>
-        {ch.phone && <a className="btn-primary" style={{ textAlign: "center" }} href={`tel:${ch.phone.replace(/[^\d+]/g, "")}`}>Call {ch.phone}</a>}
-        <Link className="btn-ghost" style={{ textAlign: "center" }} href={`/channel/${ch.slug}`}>See their work and book</Link>
+      <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+        {phone && <a className="btn-primary" style={action} href={`tel:${phone}`}>Call</a>}
+        {phone && <a className="btn-ghost" style={action} href={`sms:${phone}`}>Text</a>}
+        <Link className="btn-ghost" style={action} href={`/channel/${ch.slug}`}>See our work</Link>
+      </div>
+      {extras.note && (
+        <div style={card}>
+          <div style={label}>A note from {ch.name}</div>
+          <div style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{extras.note}</div>
+        </div>
+      )}
+      {extras.files.length > 0 && (
+        <div style={card}>
+          <div style={label}>For you</div>
+          {extras.files.map((f) => (
+            <a key={f.name} href={`/v/${v.guid}/file/${encodeURIComponent(f.name)}`} target="_blank" rel="nofollow noopener" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", color: "#fff" }}>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 11, background: "#1b2a48", display: "grid", placeItems: "center", flexShrink: 0 }}>{/\.(jpe?g|png)$/i.test(f.name) ? "📷" : "📄"}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere", minWidth: 0 }}>{f.name}</span>
+              <span style={{ marginLeft: "auto", color: "#f09a52", fontSize: 13, fontWeight: 600 }}>Open</span>
+            </a>
+          ))}
+        </div>
+      )}
+      <div style={card}>
+        <div style={label}>Write back</div>
+        <Reply id={v.guid} name={ch.name} />
       </div>
       <p style={{ textAlign: "center", opacity: 0.5, fontSize: 12, marginTop: 28 }}>Sent with <Link href="/">HubLink Video</Link></p>
     </main>
