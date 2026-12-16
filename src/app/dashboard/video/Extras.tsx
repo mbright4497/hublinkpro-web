@@ -54,7 +54,7 @@ export default function Extras({ id }: { id: string }) {
         </>
       )}
       <b>Note to them</b>
-      <textarea style={box} rows={3} maxLength={2000} placeholder="Here's that estimate we talked about." value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
+      <textarea autoComplete="off" style={box} rows={3} maxLength={2000} placeholder="Here's that estimate we talked about." value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
       <button type="button" className="btn-ghost" disabled={busy} onClick={() => run(async () => { await post({ action: "note", text: d.note }); }, "Note saved. They'll see it on the video page.")}>Save note</button>
       <b>Paperwork</b>
       {d.files.map((f) => (
@@ -69,7 +69,7 @@ export default function Extras({ id }: { id: string }) {
       </label>
       <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>Anyone with the video link can open these. Nothing with a Social or bank info on it.</p>
       <b>Private note <span style={{ fontWeight: 400, opacity: 0.7 }}>(only you see this)</span></b>
-      <textarea style={box} rows={2} maxLength={2000} placeholder="Call her Friday." value={d.privateNote} onChange={(e) => setD({ ...d, privateNote: e.target.value })} />
+      <textarea autoComplete="off" style={box} rows={2} maxLength={2000} placeholder="Call her Friday." value={d.privateNote} onChange={(e) => setD({ ...d, privateNote: e.target.value })} />
       <button type="button" className="btn-ghost" disabled={busy} onClick={() => run(async () => { await post({ action: "private", text: d.privateNote }); }, "Private note saved.")}>Save private note</button>
       {msg && <p className="note">{msg}</p>}
     </div>
