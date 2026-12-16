@@ -42,8 +42,10 @@ function missing(s: Signup) {
   return m;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string }> }) {
-  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "" } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string }> }) {
+  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "" } = await searchParams;
+  // HQ opens one section at a time (?view=signups). No view = the whole admin page, as before.
+  const show = (k: string) => !view || view === k;
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.email !== ADMIN_EMAIL) notFound();
@@ -98,12 +100,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const unread = (messages ?? []).filter((m) => !m.read).length;
   return (
     <>
-      <nav className="nav">
+      {!view && <nav className="nav">
         <Link href="/" className="brand"><span className="logo">H</span><span>HubLink<span className="pro">Pro</span></span></Link>
         <span style={{ color: "var(--color-muted)" }}>Admin · {signups.length} signups · <Link href="/admin/blog">Blog</Link></span>
         <span />
-      </nav>
+      </nav>}
       <div className="page" style={{ maxWidth: 900 }}>
+        {view === "signups" && mailed === "sent" && <p className="note ok">Email sent.</p>}
+        {view === "signups" && (mailed === "failed" || mailed === "invalid") && <p className="note">The email didn&apos;t send.{why ? ` Reason: ${why}` : ""}</p>}
+        <section hidden={!show("email")}>
         <h1>Email delivery</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Last 12 emails the site sent. &ldquo;delivered&rdquo; means the inbox provider accepted it. &ldquo;bounced&rdquo; or &ldquo;FAILED&rdquo; means it did not arrive.</p>
         {sent.length === 0 && <p className="lead" style={{ fontSize: 14 }}>No emails logged yet.</p>}
@@ -117,6 +122,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
         ))}
 
+        </section>
+        <section hidden={!show("signups")}>
         <h1 style={{ marginTop: 32 }}>Recently added</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Newest signups first. &ldquo;New&rdquo; means in the last 3 days.</p>
         {[...signups].sort((a, b) => +new Date(b.signed_up_at) - +new Date(a.signed_up_at)).slice(0, 8).map((s) => (
@@ -132,6 +139,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ))}
         {signups.length === 0 && <p className="lead" style={{ fontSize: 14 }}>No signups yet.</p>}
 
+        </section>
+        <section hidden={!show("codes")}>
         <h1 style={{ marginTop: 32 }}>Founding codes</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Give a friend a code. They enter it on their dashboard and get Pro free for the months you set. It returns to Free on its own when the time is up.</p>
         {mailed === "sent" && <p className="note ok">Email sent from support@hublinkpro.com. Check Email delivery below.</p>}
@@ -171,6 +180,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ))}
         {!(codes ?? []).length && <p className="lead" style={{ fontSize: 14 }}>No codes yet.</p>}
 
+        </section>
+        <section hidden={!show("markets")}>
         <h1 id="markets" style={{ marginTop: 32 }}>Markets</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Each market is a metro area with its own homepage. Visitors are sent to the launched market they are in. Turn a market on only when it has Channels.</p>
         {mkt && MKT_MSG[mkt] && <p className={`note ${mkt === "saved" ? "ok" : ""}`}>{MKT_MSG[mkt]}</p>}
@@ -208,6 +219,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </p>
         )}
 
+        </section>
+        <section hidden={!show("tracking")}>
         <h1 id="tracking" style={{ marginTop: 32 }}>Tracking numbers</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Assign a Twilio number you bought to a Channel by its slug. Leave the number blank to remove it. The owner sets which phone it rings.</p>
         {trk && TRK_MSG[trk] && <p className={`note ${trk === "saved" ? "ok" : ""}`}>{TRK_MSG[trk]}</p>}
@@ -224,12 +237,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ))}
         {!(tracked ?? []).length && <p className="lead" style={{ fontSize: 14 }}>No tracking numbers assigned yet.</p>}
 
+        </section>
+        <section hidden={!show("signups")}>
         <h1 style={{ marginTop: 32 }}>Signups</h1>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
           {FILTERS.map((x) => (
             <Link
               key={x.key}
-              href={`/admin?f=${x.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              href={`/admin?${view ? `view=${view}&` : ""}f=${x.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               className={f === x.key ? "btn-primary" : "btn-ghost"}
             >
               {x.label} ({counts[x.key] ?? 0})
@@ -238,6 +253,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </div>
         <form method="get" style={{ marginBottom: 16 }}>
           <input type="hidden" name="f" value={f} />
+          {view && <input type="hidden" name="view" value={view} />}
           <input
             name="q"
             defaultValue={q}
@@ -309,6 +325,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           );
         })}
 
+        </section>
+        <section hidden={!show("inbox")}>
         <h1 style={{ marginTop: 40 }}>Inbox{unread > 0 ? ` (${unread} new)` : ""}</h1>
         {(messages ?? []).length === 0 && <p className="lead">No messages yet.</p>}
         {(messages ?? []).map((m) => (
@@ -327,6 +345,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
         ))}
 
+        </section>
       </div>
     </>
   );
