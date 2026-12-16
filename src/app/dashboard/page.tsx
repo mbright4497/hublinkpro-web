@@ -234,7 +234,7 @@ export default async function Dashboard({
 
         {ch && tab === "home" && user.email === ADMIN_EMAIL && (
           <p style={{ margin: "0 0 16px" }}>
-            <a className="btn-primary" href="/dashboard/video">🎥 Send a video (beta, only you see this)</a>
+            <a className="btn-primary" href="/dashboard/video">🎥 HubLink Video (beta, only you see this)</a>
           </p>
         )}
 

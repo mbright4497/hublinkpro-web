@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       paragraphs: [`${who} just hit play on the video you sent.`, "Good time to call them."],
       button: { label: "See the video", url: `https://hublinkpro.com/v/${v.guid}` },
       signoff: false,
-      footerNote: "You get this the first time somebody plays a video you send.",
+      footerNote: "HubLink Video. You get this the first time somebody plays a video you send.",
     }), log: { label: "Video watched" } });
   }
   return NextResponse.json({ ok: true });
