@@ -8,7 +8,7 @@ function playButton(size: number) {
   );
 }
 
-export async function toGif(webp: Buffer): Promise<Buffer> {
+export async function toGif(webp: Buffer, button = true): Promise<Buffer> {
   const { data, info } = await sharp(webp, { animated: true }).resize({ width: 280, withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const meta = await sharp(webp, { animated: true }).metadata();
   const pages = meta.pages ?? 1;
@@ -16,15 +16,15 @@ export async function toGif(webp: Buffer): Promise<Buffer> {
   const size = Math.round(Math.min(info.width, h) * 0.28);
   const icon = await sharp(playButton(size)).png().toBuffer();
   const overlays = Array.from({ length: pages }, (_, i) => ({ input: icon, left: Math.round((info.width - size) / 2), top: Math.round(i * h + (h - size) / 2) }));
-  const flat = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).composite(overlays).raw().toBuffer();
+  const flat = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).composite(button ? overlays : []).raw().toBuffer();
   return sharp(flat, { raw: { width: info.width, height: info.height, channels: 4, pageHeight: h } })
     .gif({ loop: 0, delay: meta.delay?.length === pages ? meta.delay : Array(pages).fill(120), effort: 3 })
     .toBuffer();
 }
 
-export async function toPoster(jpg: Buffer): Promise<Buffer> {
+export async function toPoster(jpg: Buffer, button = true): Promise<Buffer> {
   const img = sharp(jpg).resize({ width: 720, height: 960, fit: "inside", withoutEnlargement: true });
   const { data, info } = await img.jpeg().toBuffer({ resolveWithObject: true });
   const size = Math.round(Math.min(info.width, info.height) * 0.25);
-  return sharp(data).composite([{ input: playButton(size), gravity: "center" }]).jpeg({ quality: 82 }).toBuffer();
+  return sharp(data).composite(button ? [{ input: playButton(size), gravity: "center" }] : []).jpeg({ quality: 82 }).toBuffer();
 }
