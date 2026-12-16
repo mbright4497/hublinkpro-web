@@ -39,7 +39,7 @@ export default async function VideoMessage({ params }: { params: Promise<{ id: s
   const action = { flex: 1, justifyContent: "center", textAlign: "center" as const, padding: "13px 8px" };
   return (
     <main style={{ maxWidth: 460, margin: "0 auto", padding: "16px 16px 48px", color: "#fff" }}>
-      <Player id={v.guid} libraryId={libraryId()} ready={v.status === 3 || v.status === 4} name={ch.name} />
+      <Player id={v.guid} libraryId={libraryId()} ready={v.status === 3 || v.status === 4} name={ch.name} logo={ch.logo_url} />
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}>
         {ch.logo_url && (
           // eslint-disable-next-line @next/next/no-img-element
