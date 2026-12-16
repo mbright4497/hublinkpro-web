@@ -28,7 +28,8 @@ export const FEATURE_EMAILS = {
     paragraphs: [
       "Hey Chrystal,",
       "We just turned two things on for you.",
-      "The first is on your Channel. There's a button that says What's my home worth? A seller taps it, walks through their house with their phone, puts in the address and sends it to you. You've seen the kitchen before you ever pull comps. We email you when one comes in, and they're all under Videos people sent me.",
+      "The first is a What's my home worth? button under your profile. A seller taps it and films a quick walkthrough of their house on their phone. They show the kitchen, anything they've updated and anything that needs work. Two minutes is plenty. Then they put in the address, it comes to you, and you send them back a free home value report (CMA).",
+      "So you've seen the kitchen before you ever pull comps. We email you when one comes in, and they're all under Videos people sent me.",
       "The second is HubLink Video, which works the other direction. If you've ever used BombBomb, it does that job. Run your CMA, record a minute explaining the number and text it to them. We'll email you when they watch it. It's already on your account and you don't need another app or another bill for it right now.",
       steps,
       "Your Channel is at hublinkpro.com/channel/chrystal-r-crispin-realtor-qyj4. Put that link in front of anybody who's thinking about selling.",
