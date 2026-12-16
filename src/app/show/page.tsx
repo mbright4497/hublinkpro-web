@@ -3,7 +3,7 @@ import ShowForm from "@/app/channel/[slug]/show/ShowForm";
 
 export const metadata = {
   title: "Show us the job | HubLinkPro",
-  description: "Not sure who to call? Film the job on your phone and we send it to one local pro who can quote it.",
+  description: "Send a video, get a quote. Film the job on your phone and a local pro will call you back.",
   alternates: { canonical: "/show" },
 };
 

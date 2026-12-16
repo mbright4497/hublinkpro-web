@@ -21,7 +21,7 @@ export default function Sos() {
         <SosForm showSmsConsent={SMS_AUTOMATIONS_ENABLED} />
         <Link href="/show?urgent=1" className="showcard" style={{ margin: "20px 0 0" }}>
           <span className="showicon" aria-hidden="true">🎥</span>
-          <span><b>Not sure what&apos;s wrong? Show us.</b><small>Film it on your phone and we&apos;ll send it to a local pro.</small></span>
+          <span><b>Send the pro a video.</b><small>Film what&apos;s going on so they know what to bring.</small></span>
           <span className="showgo" aria-hidden="true">›</span>
         </Link>
       </div>
