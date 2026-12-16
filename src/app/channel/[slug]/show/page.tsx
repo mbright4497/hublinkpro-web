@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { showOn } from "@/lib/show";
+import { homeOn } from "@/lib/video-access";
 import ShowForm from "./ShowForm";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function ShowPage({ params }: { params: Promise<{ slug: str
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px", color: "#fff" }}>
       <p style={{ margin: "0 0 18px" }}><Link href={`/channel/${slug}`}>← {ch.name}</Link></p>
-      <ShowForm slug={slug} name={ch.name} logo={ch.logo_url} />
+      <ShowForm slug={slug} home={homeOn(slug)} name={ch.name} logo={ch.logo_url} />
     </main>
   );
 }

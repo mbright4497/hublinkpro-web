@@ -9,7 +9,7 @@ const big = { padding: "16px 18px", fontSize: 17, textAlign: "center" as const, 
 const input = { width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: 12, fontSize: 16 };
 
 // With a slug it goes to that pro. Without one it goes to the next paying pro in line.
-export default function ShowForm({ slug, name: pro = "", logo = null, urgent = false }: { slug?: string; name?: string; logo?: string | null; urgent?: boolean }) {
+export default function ShowForm({ slug, name: pro = "", logo = null, urgent = false, home = false }: { slug?: string; name?: string; logo?: string | null; urgent?: boolean; home?: boolean }) {
   const [kind, setKind] = useState("");
   const [zip, setZip] = useState("");
   const [step, setStep] = useState<"film" | "watch" | "you" | "sending" | "sent">("film");
@@ -65,7 +65,7 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
     try {
       // Every photo gets a plain unique name, since phones call them all "image.jpg".
       const names = photos.map((p, i) => `photo-${i + 1}.${p.type === "image/png" ? "png" : "jpg"}`);
-      const d = await api({ action: "start", ...(slug ? { slug } : { pool: true, kind, zip, urgent }), ...f, photos: names });
+      const d = await api({ action: "start", ...(slug ? { slug, home } : { pool: true, kind, zip, urgent }), ...f, photos: names });
       await new Promise<void>((ok, bad) => {
         new tus.Upload(take.file, {
           endpoint: "https://video.bunnycdn.com/tusupload",
@@ -98,7 +98,7 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
           <img src={logo} alt="" width={56} height={56} style={{ borderRadius: 15, objectFit: "contain", background: "#fff", flexShrink: 0 }} />
         )}
         <div>
-          <h1 style={{ fontSize: 25, margin: 0, lineHeight: 1.2 }}>Show us the job</h1>
+          <h1 style={{ fontSize: 25, margin: 0, lineHeight: 1.2 }}>{home ? "What's your home worth?" : "Show us the job"}</h1>
           <div style={{ color: "#9fb0ca", fontSize: 14 }}>{slug ? `Goes to ${pro} and nobody else` : "Goes to one local pro. Not ten."}</div>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
       {urgent && <p className="note" role="note" style={{ margin: 0 }}>Gas smell, fire or live wires? Call 911. Need somebody this minute? <a href="/sos" style={{ textDecoration: "underline" }}>Use Get a pro now</a>.</p>}
 
       {step === "film" && <>
-        <p className="lead" style={{ fontSize: 15, margin: 0 }}>Point your phone at it and talk, like you would if they were standing there. What&apos;s wrong, about how big, when you want it done.</p>
+        <p className="lead" style={{ fontSize: 15, margin: 0 }}>{home ? "Walk us through it on your phone. Show the kitchen, anything you've updated and anything that needs work. Two minutes is plenty." : "Point your phone at it and talk, like you would if they were standing there. What's wrong, about how big, when you want it done."}</p>
         <label className="btn-primary" style={big}>🎥 Film it
           <input type="file" accept="video/*" capture="environment" hidden onChange={pick} />
         </label>
@@ -138,7 +138,9 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
         </>}
         <label className="field"><span>Your name</span><input style={input} required maxLength={120} autoComplete="name" value={f.name} onChange={set("name")} /></label>
         <label className="field"><span>Your phone, so they can get back to you</span><input style={input} required type="tel" maxLength={30} autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
-        <label className="field"><span>Town <small style={{ opacity: 0.65 }}>(optional)</small></span><input style={input} maxLength={80} placeholder="Johnson City" value={f.town} onChange={set("town")} /></label>
+        {home
+          ? <label className="field"><span>Home address</span><input style={input} required maxLength={200} autoComplete="street-address" placeholder="123 Main St, Johnson City" value={f.town} onChange={set("town")} /></label>
+          : <label className="field"><span>Town <small style={{ opacity: 0.65 }}>(optional)</small></span><input style={input} maxLength={80} placeholder="Johnson City" value={f.town} onChange={set("town")} /></label>}
         <label className="field"><span>Anything else? <small style={{ opacity: 0.65 }}>(optional)</small></span><textarea style={input} rows={3} maxLength={2000} value={f.note} onChange={set("note")} /></label>
         <input aria-hidden tabIndex={-1} autoComplete="off" name="company_site" value={f.company_site} onChange={set("company_site")} style={{ position: "absolute", left: -9999 }} />
         {photos.map((p, i) => (
@@ -151,6 +153,7 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
           📎 Add photos (optional)
           <input type="file" hidden multiple accept="image/jpeg,image/png" onChange={addPhotos} />
         </label>
+        {home && <p style={{ fontSize: 12, opacity: 0.7, margin: 0, lineHeight: 1.45 }}>You get a comparative market analysis from a licensed agent. It is not an appraisal. If your home is already listed with an agent, this is not meant to solicit that listing.</p>}
         <button type="submit" className="btn-primary" style={big}>Send it</button>
         <button type="button" className="btn-ghost" style={big} onClick={() => setStep("watch")}>Back to my video</button>
       </form>}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { canUseVideo } from "@/lib/video-access";
 import { bunnyReady, listVideos, parseTitle, watchedAt, type BunnyVideo } from "@/lib/bunny";
 import { getState } from "@/lib/video-extras";
 
@@ -13,7 +13,7 @@ export default async function MyVideos() {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  if (user.email !== ADMIN_EMAIL) notFound();
+  if (!(await canUseVideo(user))) notFound();
   const { data: ch } = await supabase.from("channels").select("id").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
   if (!ch) redirect("/dashboard");
   let videos: BunnyVideo[] = [];

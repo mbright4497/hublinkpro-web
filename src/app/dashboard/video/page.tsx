@@ -2,7 +2,7 @@ import Link from "next/link";
 import VideoLogo from "@/components/VideoLogo";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { canUseVideo } from "@/lib/video-access";
 import { bunnyReady } from "@/lib/bunny";
 import Recorder from "./Recorder";
 
@@ -15,7 +15,7 @@ export default async function VideoMessagesPage() {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  if (user.email !== ADMIN_EMAIL) notFound();
+  if (!(await canUseVideo(user))) notFound();
   const { data: ch } = await supabase.from("channels").select("id").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
   if (!ch) redirect("/dashboard");
   return (

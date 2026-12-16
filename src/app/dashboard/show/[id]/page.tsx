@@ -5,7 +5,7 @@ import { getVideo, libraryId } from "@/lib/bunny";
 import { fileUrl, getExtras } from "@/lib/video-extras";
 import { myShow } from "@/lib/show";
 import Delete from "./Delete";
-import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { canUseVideo } from "@/lib/video-access";
 import { showKind } from "@/lib/show-kinds";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export default async function ShowDetail({ params }: { params: Promise<{ id: str
   if (!s) notFound();
   const [v, extras] = await Promise.all([getVideo(id), getExtras(id)]);
   const photos = (await Promise.all(extras.files.map((f) => fileUrl(id, f.name)))).filter((u): u is string => !!u);
+  const canVideo = await canUseVideo(user);
   const phone = s.phone.replace(/[^\d+]/g, "");
   const ready = v?.status === 3 || v?.status === 4;
   const action = { justifyContent: "center", textAlign: "center" as const, padding: "14px 8px" };
@@ -32,7 +33,8 @@ export default async function ShowDetail({ params }: { params: Promise<{ id: str
       ) : (
         <p className="note">Their video is still processing. It can take a few minutes. Refresh in a bit.</p>
       )}
-      <h1 style={{ fontSize: 23, margin: "18px 0 4px" }}>{s.name}{s.town ? ` in ${s.town}` : ""}</h1>
+      <h1 style={{ fontSize: 23, margin: "18px 0 4px" }}>{s.name}{s.town && !s.home ? ` in ${s.town}` : ""}</h1>
+      {s.home && <div style={{ color: "#f09a52", fontSize: 15, fontWeight: 600, margin: "2px 0 6px" }}>Home value · {s.town}</div>}
       <div style={{ color: "#9fb0ca", fontSize: 15 }}>{s.phone}</div>
       {s.pool && <div style={{ color: "#f09a52", fontSize: 14, fontWeight: 600, marginTop: 6 }}>{s.pool.urgent ? "Urgent · " : ""}{showKind(s.pool.kind)?.label} · {s.pool.zip}</div>}
       {s.note && <p style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{s.note}</p>}
@@ -45,8 +47,8 @@ export default async function ShowDetail({ params }: { params: Promise<{ id: str
         </div>
       )}
       <div style={{ display: "grid", gap: 10, marginTop: 20 }}>
-        {/* HubLink Video is still admin-only; pros get Call and Text until it opens up. */}
-        {user.email === ADMIN_EMAIL && <Link className="btn-primary" style={action} href={`/dashboard/video?to=${encodeURIComponent(s.name.slice(0, 40))}`}>🎥 Send a video back</Link>}
+        {/* Members without HubLink Video get Call and Text. */}
+        {canVideo && <Link className="btn-primary" style={action} href={`/dashboard/video?to=${encodeURIComponent(s.name.slice(0, 40))}`}>🎥 Send a video back</Link>}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <a className="btn-ghost" style={action} href={`tel:${phone}`}>Call</a>
           <a className="btn-ghost" style={action} href={`sms:${phone}`}>Text</a>

@@ -9,6 +9,7 @@ import ShareChannel from "@/components/ShareChannel";
 import AccentPicker from "@/components/AccentPicker";
 import { isPaidTier } from "@/lib/accent";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { canUseVideo } from "@/lib/video-access";
 import BackgroundPicker from "@/components/BackgroundPicker";
 import TruckLiveCard from "@/components/TruckLiveCard";
 import { SOCIALS } from "@/lib/media";
@@ -232,9 +233,10 @@ export default async function Dashboard({
           </p>
         )}
 
-        {ch && tab === "home" && user.email === ADMIN_EMAIL && (
-          <p style={{ margin: "0 0 16px" }}>
-            <a className="btn-primary" href="/dashboard/video">🎥 HubLink Video (beta, only you see this)</a>
+        {ch && tab === "home" && (await canUseVideo(user)) && (
+          <p style={{ margin: "0 0 16px", display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <a className="btn-primary" href="/dashboard/video">🎥 HubLink Video</a>
+            <a className="btn-ghost" href="/dashboard/show">📥 Videos people sent me</a>
           </p>
         )}
 

@@ -15,6 +15,7 @@ import BookTime from "@/components/BookTime";
 import { addDays, dayKey } from "@/lib/booking";
 import { requestBooking } from "./actions";
 import { showOn } from "@/lib/show";
+import { homeOn } from "@/lib/video-access";
 import { addPortfolioItem } from "@/app/dashboard/actions";
 import { SITE_URL, jsonLd } from "@/lib/site";
 import ChannelChat from "@/components/ChannelChat";
@@ -226,7 +227,7 @@ export default async function ChannelPage({
             <Link href="/dashboard" className="btn-primary">Get your free Channel</Link>
           )}
           {c.status === "live" && showOn(c.slug) && (
-            <Link href={`/channel/${c.slug}/show`} className="btn-primary">🎥 Show us the job</Link>
+            <Link href={`/channel/${c.slug}/show`} className="btn-primary">{homeOn(c.slug) ? "🏡 What's my home worth?" : "🎥 Show us the job"}</Link>
           )}
           {c.status === "live" && (
             <a href="#book" className={c.slug === "hublinkpro" ? "btn-ghost" : "btn-primary"}>{bookable ? "📅 Book a time" : "📅 Request a booking"}</a>
