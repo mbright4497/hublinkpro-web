@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { testTips, sendTips } from "./tips-actions";
 import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,8 @@ function missing(s: Signup) {
   return m;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string }> }) {
-  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "" } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string; tips?: string }> }) {
+  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "", tips = "" } = await searchParams;
   // HQ opens one section at a time (?view=signups). No view = the whole admin page, as before.
   const show = (k: string) => !view || view === k;
   const supabase = await supabaseServer();
@@ -109,6 +110,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {view === "signups" && mailed === "sent" && <p className="note ok">Email sent.</p>}
         {view === "signups" && (mailed === "failed" || mailed === "invalid") && <p className="note">The email didn&apos;t send.{why ? ` Reason: ${why}` : ""}</p>}
         <section hidden={!show("email")}>
+        <h1>Tips email</h1>
+        <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>&ldquo;How to get calls off your Channel,&rdquo; from support@. Goes once to everybody who signed up and confirmed their email, except people who opted out.</p>
+        {tips && <p className="note ok">{tips}</p>}
+        <div className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 28 }}>
+          <form action={testTips}><button className="btn-ghost" type="submit">Send test to me</button></form>
+          <form action={sendTips} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <label style={{ fontSize: 13 }}><input type="checkbox" name="sure" /> I read the test</label>
+            <button className="btn-primary" type="submit">Send to everybody</button>
+          </form>
+        </div>
         <h1>Email delivery</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>Last 12 emails the site sent. &ldquo;delivered&rdquo; means the inbox provider accepted it. &ldquo;bounced&rdquo; or &ldquo;FAILED&rdquo; means it did not arrive.</p>
         {sent.length === 0 && <p className="lead" style={{ fontSize: 14 }}>No emails logged yet.</p>}
