@@ -46,7 +46,7 @@ export default async function VideoMessage({ params }: { params: Promise<{ id: s
         {ch.phone && <a className="btn-primary" style={{ textAlign: "center" }} href={`tel:${ch.phone.replace(/[^\d+]/g, "")}`}>Call {ch.phone}</a>}
         <Link className="btn-ghost" style={{ textAlign: "center" }} href={`/channel/${ch.slug}`}>See their work and book</Link>
       </div>
-      <p style={{ textAlign: "center", opacity: 0.5, fontSize: 12, marginTop: 28 }}>Sent with <Link href="/">HubLinkPro</Link></p>
+      <p style={{ textAlign: "center", opacity: 0.5, fontSize: 12, marginTop: 28 }}>Sent with <Link href="/">HubLink Video</Link></p>
     </main>
   );
 }

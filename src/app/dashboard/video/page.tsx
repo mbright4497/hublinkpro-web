@@ -6,7 +6,7 @@ import { bunnyReady, listVideos, parseTitle, watchedAt, type BunnyVideo } from "
 import Recorder from "./Recorder";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Video messages | HubLinkPro", robots: { index: false } };
+export const metadata = { title: "HubLink Video | HubLinkPro", robots: { index: false } };
 
 // Private beta: admin only until Matt opens it to members.
 export default async function VideoMessagesPage() {
@@ -21,7 +21,7 @@ export default async function VideoMessagesPage() {
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px", color: "#fff" }}>
       <p style={{ margin: "0 0 8px" }}><Link href="/dashboard">← Dashboard</Link></p>
-      <h1 style={{ fontSize: 26, margin: "0 0 4px" }}>Send a video</h1>
+      <h1 style={{ fontSize: 26, margin: "0 0 4px" }}>HubLink Video</h1>
       <p className="lead" style={{ fontSize: 14, margin: "0 0 20px" }}>Record it, text it, and we&apos;ll email you when they watch. Up to 3 minutes.</p>
       {bunnyReady() ? <Recorder /> : <p className="note">Video isn&apos;t set up on this deployment.</p>}
       {videos.length > 0 && (
