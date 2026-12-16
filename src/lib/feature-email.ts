@@ -1,0 +1,54 @@
+// The "you have HubLink Video now" email to our first two members. Server-only. Sent by hand from Admin > Email.
+import { SITE_URL } from "@/lib/site";
+import { renderEmail } from "@/lib/email-template";
+
+const steps = "How to send one:\n1. Log in at hublinkpro.com/dashboard on your phone\n2. Tap HubLink Video\n3. Put in their name, then hit record\n4. Watch it back. If you don't like it, do it over\n5. Tap Use it, give it a few minutes to process, then Text it";
+
+export const FEATURE_EMAILS = {
+  cory: {
+    name: "Cory",
+    slug: "cory-smith-meade-tractor-of-johnson-city-be3d",
+    subject: "Cory, you can text a customer your face now",
+    preheader: "It's already on your account.",
+    paragraphs: [
+      "Hey Cory,",
+      "We just turned something on for you called HubLink Video. If you've ever seen BombBomb, it does that job, and it's already on your HubLinkPro account. You don't need another app or another bill for it right now.",
+      "Say a guy came in looking at a tractor and went home to think about it. Walk out to that tractor and record 30 seconds. \"Hey Jim, this is the one we talked about.\" Text it to him and we'll email you when he watches it.",
+      steps,
+      "It works the other way too. There's a Show us the job button on your Channel now. A customer can film the part that broke or the field they need to cut and send it to you, so you know what you're walking into before you call them back. We'll email you when one comes in, and they're all under Videos people sent me.",
+      "Your Channel: hublinkpro.com/channel/cory-smith-meade-tractor-of-johnson-city-be3d",
+      "Try one today. If anything acts funny, reply to this and tell me.",
+    ],
+  },
+  chrystal: {
+    name: "Chrystal",
+    slug: "chrystal-r-crispin-realtor-qyj4",
+    subject: "Chrystal, sellers can film their house and send it to you",
+    preheader: "Two new things on your account.",
+    paragraphs: [
+      "Hey Chrystal,",
+      "We just turned two things on for you.",
+      "The first is on your Channel. There's a button that says What's my home worth? A seller taps it, walks through their house with their phone, puts in the address and sends it to you. You've seen the kitchen before you ever pull comps. We email you when one comes in, and they're all under Videos people sent me.",
+      "The second is HubLink Video, which works the other direction. If you've ever used BombBomb, it does that job. Run your CMA, record a minute explaining the number and text it to them. We'll email you when they watch it. It's already on your account and you don't need another app or another bill for it right now.",
+      steps,
+      "Your Channel is at hublinkpro.com/channel/chrystal-r-crispin-realtor-qyj4. Put that link in front of anybody who's thinking about selling.",
+      "If anything acts funny, reply to this and tell me.",
+    ],
+  },
+} as const;
+
+export type FeatureKey = keyof typeof FEATURE_EMAILS;
+export const featureLabel = (k: FeatureKey) => `Video feature email (${FEATURE_EMAILS[k].name})`;
+
+export function buildFeatureEmail(k: FeatureKey) {
+  const e = FEATURE_EMAILS[k];
+  return {
+    subject: e.subject,
+    ...renderEmail({
+      preheader: e.preheader,
+      heading: e.subject,
+      paragraphs: [...e.paragraphs],
+      button: { label: "Open HubLink Video", url: `${SITE_URL}/dashboard/video` },
+    }),
+  };
+}
