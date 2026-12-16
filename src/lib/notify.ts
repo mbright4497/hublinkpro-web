@@ -3,6 +3,7 @@
 // Resend is called with raw fetch (no SDK). Missing keys just mean "skip quietly".
 import { SUPABASE_URL } from "@/lib/supabase/env";
 import { logMessage, type LogMeta } from "@/lib/msglog";
+import { textEmail } from "@/lib/email-template";
 
 // Sender is set in Vercel as RESEND_FROM (must be on a domain verified in Resend).
 // Replies to site emails go to the shared support inbox (an alias of contact@hublinkpro.com).
@@ -35,7 +36,8 @@ async function deliver(opts: { to: string; subject: string; text: string; html?:
         to: [opts.to],
         subject: opts.subject,
         text: opts.text,
-        ...(opts.html ? { html: opts.html } : {}),
+        // Every email goes out on the branded template, even ones written as plain text.
+        html: opts.html || textEmail(opts.subject, opts.text).html,
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
       }),
     });

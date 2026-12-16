@@ -180,3 +180,17 @@ export function bookingAlertEmail(o: { lead: Lead; when: string; zone: string })
     },
   };
 }
+
+// Safety net for plain-text emails: sendEmail runs anything without html through this, so nothing
+// goes out unbranded. The first link becomes the button.
+export function textEmail(subject: string, text: string, footerNote?: string): { html: string; text: string } {
+  const url = text.match(/https?:\/\/[^\s<>"]+/)?.[0];
+  const body = url ? text.replace(url, "").replace(/[ \t]+$/gm, "").replace(/:$/gm, "") : text;
+  return renderEmail({
+    heading: subject,
+    paragraphs: body.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean),
+    button: url ? { label: "Open it", url } : undefined,
+    signoff: false,
+    footerNote,
+  });
+}
