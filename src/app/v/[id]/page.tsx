@@ -23,8 +23,10 @@ async function load(id: string) {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const d = await load((await params).id);
   if (!d) return { title: "HubLinkPro", robots: { index: false } };
-  const title = d.t.to ? `${d.t.to}, ${d.ch.name} sent you a video` : `${d.ch.name} sent you a video`;
-  return { title, robots: { index: false }, openGraph: { title, images: [`https://hublinkpro.com/v/${d.v.guid}/poster.jpg`] } };
+  const first = d.t.to.split(/ at |,|\s/)[0];
+  const title = first ? `${first}, I made you a video` : "I made you a video";
+  const description = `Tap to watch. From ${d.ch.name}`;
+  return { title, description, robots: { index: false }, openGraph: { title, description, images: [{ url: `https://hublinkpro.com/v/${d.v.guid}/poster.jpg?card`, width: 1200, height: 900 }] } };
 }
 
 export default async function VideoMessage({ params }: { params: Promise<{ id: string }> }) {
