@@ -17,6 +17,8 @@ import { requestBooking } from "./actions";
 import { showOn } from "@/lib/show";
 import { shownShouts } from "@/lib/shout";
 import ShoutOuts from "@/components/ShoutOuts";
+import FinishedWork from "@/components/FinishedWork";
+import { shownJobs } from "@/lib/job-photos";
 import { homeOn } from "@/lib/video-access";
 import { addPortfolioItem } from "@/app/dashboard/actions";
 import { SITE_URL, jsonLd } from "@/lib/site";
@@ -111,7 +113,7 @@ export default async function ChannelPage({
     .order("id");
   const work = (workData ?? []) as WorkItem[];
   const shownVideos = c.status === "live" ? await onPage(c.id) : [];
-  const shouts = c.status === "live" ? await shownShouts(c.id) : [];
+  const [shouts, jobs] = c.status === "live" ? await Promise.all([shownShouts(c.id), shownJobs(c.id)]) : [[], []];
   const shareUrl = `https://hublinkpro.com/channel/${c.slug}`;
   const isLive = c.status === "live";
   const sosAnswer = isLive && c.tier === "pro" ? (await answerStat(c.id)).medianMin : null;
@@ -314,6 +316,7 @@ export default async function ChannelPage({
 
         <WorkGallery items={work} name={c.name} heading={c.slug === "hublinkpro" ? "See what HubLinkPro does" : "Our work"} adder={isOwner && user ? { userId: user.id, action: addPortfolioItem } : undefined} />
 
+        <FinishedWork items={jobs} />
         <ShoutOuts items={shouts} libraryId={libraryId()} />
         <ChannelVideos ids={shownVideos} libraryId={libraryId()} name={c.name} />
 
