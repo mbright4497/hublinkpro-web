@@ -111,16 +111,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {view === "signups" && mailed === "sent" && <p className="note ok">Email sent.</p>}
         {view === "signups" && (mailed === "failed" || mailed === "invalid") && <p className="note">The email didn&apos;t send.{why ? ` Reason: ${why}` : ""}</p>}
         <section hidden={!show("email")}>
-        <h1>HubLink Video email</h1>
+        <h1>Emails to Cory and Chrystal</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>To Cory and Chrystal, from support@. Send yourself the test first. Each one only goes once.</p>
         {feature && <p className="note ok">{feature}</p>}
-        {(["cory", "chrystal"] as const).map((who) => (
+        {([["cory", "Cory: HubLink Video", "Cory"], ["chrystal", "Chrystal: HubLink Video", "Chrystal"], ["company", "Chrystal: add her company", "Chrystal"]] as const).map(([who, title, name]) => (
           <form key={who} action={sendFeature} className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
             <input type="hidden" name="who" value={who} />
-            <strong style={{ minWidth: 70, textTransform: "capitalize" }}>{who}</strong>
+            <strong style={{ minWidth: 190 }}>{title}</strong>
             <button className="btn-ghost" type="submit" name="mode" value="test">Send test to me</button>
             <label style={{ fontSize: 13 }}><input type="checkbox" name="sure" /> I read the test</label>
-            <button className="btn-primary" type="submit" name="mode" value="real" style={{ textTransform: "capitalize" }}>Send to {who}</button>
+            <button className="btn-primary" type="submit" name="mode" value="real" >Send to {name}</button>
           </form>
         ))}
         <h1 style={{ marginTop: 28 }}>Tips email</h1>
