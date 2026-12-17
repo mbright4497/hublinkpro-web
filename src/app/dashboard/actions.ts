@@ -65,6 +65,10 @@ export async function saveChannel(formData: FormData) {
     if (u) social_links[sc.key] = u;
   }
 
+  // The company they work for or own. Kept in this jsonb (not a link) so it needs no new column.
+  const company = String(formData.get("company") ?? "").trim().slice(0, 120);
+  if (company) social_links.company = company;
+
   // Reels: one address per line, from the supported platforms, max 6.
   const reels: string[] = [];
   for (const line of String(formData.get("reels") ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6)) {
