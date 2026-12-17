@@ -5,6 +5,7 @@ import { sendEmail, SUPPORT_EMAIL } from "@/lib/notify";
 import { buildNudge, type Candidate } from "@/lib/nudge";
 import { renderEmail } from "@/lib/email-template";
 import { etToday } from "@/lib/briefing";
+import { sendFeatureNews } from "@/lib/feature-news";
 import { buildSetupReport, type ReportUser, type ReportChannel, type ReportNudge } from "@/lib/setupreport";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +72,11 @@ export async function GET(req: Request) {
     }
   } catch (e) {
     result.failed.push(`setup report: ${e instanceof Error ? e.message : "failed"}`);
+  }
+  // Feature emails held back by the once-a-week rule go out here when their week is up.
+  if (new URL(req.url).searchParams.get("dry") !== "1") {
+    try { await sendFeatureNews(); }
+    catch (e) { result.failed.push(`feature news: ${e instanceof Error ? e.message : "failed"}`); }
   }
   return NextResponse.json(result);
 }
