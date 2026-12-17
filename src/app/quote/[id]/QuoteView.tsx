@@ -1,18 +1,26 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 const big = { padding: "16px 18px", fontSize: 17, textAlign: "center" as const, justifyContent: "center", cursor: "pointer", width: "100%" };
 const input = { width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: 12, fontSize: 16 };
 
-type Props = { id: string; business: string; logo: string | null; name: string; what: string; price: string; guid: string | null; libraryId: string; answered: "yes" | "no" | null; owner: boolean };
+type Props = { id: string; business: string; logo: string | null; name: string; what: string; price: string; guid: string | null; ready: boolean; libraryId: string; answered: "yes" | "no" | null; owner: boolean };
 
-export default function QuoteView({ id, business, logo, name, what, price, guid, libraryId, answered, owner }: Props) {
+export default function QuoteView({ id, business, logo, name, what, price, guid, ready, libraryId, answered, owner }: Props) {
   const [answer, setAnswer] = useState(answered);
   const [step, setStep] = useState<"look" | "ask" | "asked">("look");
   const [text, setText] = useState("");
   const [reach, setReach] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const router = useRouter();
+  const waiting = !!guid && !ready;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(t);
+  }, [waiting, router]);
   const api = async (body: object) => {
     const res = await fetch("/api/quotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }) });
     const d = await res.json().catch(() => ({}));
@@ -52,7 +60,10 @@ export default function QuoteView({ id, business, logo, name, what, price, guid,
           <h1 style={{ fontSize: 23, margin: "3px 0 0", lineHeight: 1.2 }}>{business}</h1>
         </div>
       </div>
-      {guid && (
+      {waiting && (
+        <div role="status" style={{ padding: "34px 20px", textAlign: "center", borderRadius: 16, background: "radial-gradient(circle at 50% 30%, #25375c 0%, #0b1324 70%)", border: "1px solid var(--color-line)", fontSize: 15, lineHeight: 1.45 }}>{business} made you a video. It&apos;ll show up here in a minute.</div>
+      )}
+      {guid && ready && (
         <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", background: "#000", borderRadius: 16, overflow: "hidden", border: "1px solid var(--color-line)" }}>
           <iframe src={`https://iframe.mediadelivery.net/embed/${libraryId}/${guid}?playsinline=true`} allow="fullscreen; picture-in-picture" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} title={`Video from ${business}`} />
         </div>
