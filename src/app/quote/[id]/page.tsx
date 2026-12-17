@@ -6,7 +6,7 @@ import { getAnswer, getQuote, money } from "@/lib/quotes";
 import QuoteView from "./QuoteView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Your quote | HubLinkPro", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+export const metadata = { title: "Your quote | HubLinkPro", robots: { index: false, follow: false }, referrer: "strict-origin" as const };
 
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
