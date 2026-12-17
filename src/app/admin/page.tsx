@@ -5,6 +5,7 @@ import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { testTips, sendTips } from "./tips-actions";
 import { sendFeature } from "./feature-actions";
+import { featureLabel, FEATURE_EMAILS, type FeatureKey } from "@/lib/feature-email";
 import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +100,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     }
     return { ...r, status };
   }));
+  // When each hand-sent email went to the member, so a sent one shows as sent instead of a live button.
+  const featureKeys = Object.keys(FEATURE_EMAILS) as FeatureKey[];
+  const { data: featRows } = adb
+    ? await adb.from("message_log").select("label,created_at").eq("medium", "email").eq("ok", true).in("label", featureKeys.map(featureLabel))
+    : { data: null };
+  const featSent = new Map((featRows ?? []).map((r) => [r.label as string, r.created_at as string]));
+  const featList = ([["cory", "Cory: HubLink Video", "Cory"], ["chrystal", "Chrystal: HubLink Video", "Chrystal"], ["company", "Chrystal: add her company", "Chrystal"], ["shoutCory", "Cory: Shout-outs", "Cory"], ["shoutChrystal", "Chrystal: Shout-outs", "Chrystal"]] as const).map(([who, title, name]) => ({ who, title, name, at: featSent.get(featureLabel(who)) }));
   const unread = (messages ?? []).filter((m) => !m.read).length;
   return (
     <>
@@ -114,7 +122,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <h1>Emails to Cory and Chrystal</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>To Cory and Chrystal, from support@. Send yourself the test first. Each one only goes once.</p>
         {feature && <p className="note ok">{feature}</p>}
-        {([["cory", "Cory: HubLink Video", "Cory"], ["chrystal", "Chrystal: HubLink Video", "Chrystal"], ["company", "Chrystal: add her company", "Chrystal"], ["shoutCory", "Cory: Shout-outs", "Cory"], ["shoutChrystal", "Chrystal: Shout-outs", "Chrystal"]] as const).map(([who, title, name]) => (
+        {featList.every((e) => e.at) && <p className="lead" style={{ fontSize: 15 }}>Nothing waiting on you. They&apos;ve all been sent.</p>}
+        {featList.filter((e) => !e.at).map(({ who, title, name }) => (
           <form key={who} action={sendFeature} className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
             <input type="hidden" name="who" value={who} />
             <strong style={{ minWidth: 190 }}>{title}</strong>
@@ -123,6 +132,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <button className="btn-primary" type="submit" name="mode" value="real" >Send to {name}</button>
           </form>
         ))}
+        {featList.some((e) => e.at) && <>
+          <h2 style={{ fontSize: 18, marginTop: 24 }}>Already sent</h2>
+          {featList.filter((e) => e.at).map(({ who, title, at }) => (
+            <div key={who} className="autocard" style={{ marginBottom: 8, padding: "12px 16px" }}>
+              <strong>{title}</strong>
+              <br /><span style={{ color: "#4ade80", fontSize: 14 }}>&#10003; Sent {new Date(at!).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+            </div>
+          ))}
+        </>}
         <h1 style={{ marginTop: 28 }}>Tips email</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>&ldquo;How to get calls off your Channel,&rdquo; from support@. Goes once to everybody who signed up and confirmed their email, except people who opted out.</p>
         {tips && <p className="note ok">{tips}</p>}
