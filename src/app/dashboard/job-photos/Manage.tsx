@@ -41,10 +41,10 @@ function Pick({ label, hint, file, onPick }: { label: string; hint?: string; fil
   );
 }
 
-export function NewJob({ channels }: { channels: { id: number; name: string }[] }) {
+export function NewJob({ channels, initialTitle = "" }: { channels: { id: number; name: string }[]; initialTitle?: string }) {
   const router = useRouter();
   const [ch, setCh] = useState(channels[0].id);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [before, setBefore] = useState<File | null>(null);
   const [after, setAfter] = useState<File | null>(null);
   const [url, setUrl] = useState("");
