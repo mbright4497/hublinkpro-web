@@ -36,10 +36,23 @@ export const FEATURE_EMAILS = {
       "If anything acts funny, reply to this and tell me.",
     ],
   },
+  company: {
+    name: "Chrystal",
+    slug: "chrystal-r-crispin-realtor-qyj4",
+    subject: "Chrystal, add your company to your home value page",
+    preheader: "Takes about a minute.",
+    paragraphs: [
+      "Hey Chrystal,",
+      "When a seller taps What's my home worth? on your profile, we can show them your company and your number right at the top. You just have to put it in. It takes about a minute.",
+      "1. Tap the orange button below and log in\n2. Find the box that says Company you work for or own\n3. Type your company or brokerage name the way you want people to see it\n4. Scroll down to Phone and make sure your number is right\n5. Hit Save changes",
+      "To see how it looks, open your page and tap What's my home worth?\nhublinkpro.com/channel/chrystal-r-crispin-realtor-qyj4",
+      "If you get stuck, reply to this and I'll help.",
+    ],
+  },
 } as const;
 
 export type FeatureKey = keyof typeof FEATURE_EMAILS;
-export const featureLabel = (k: FeatureKey) => `Video feature email (${FEATURE_EMAILS[k].name})`;
+export const featureLabel = (k: FeatureKey) => k === "company" ? "Company name email (Chrystal)" : `Video feature email (${FEATURE_EMAILS[k].name})`;
 
 export function buildFeatureEmail(k: FeatureKey) {
   const e = FEATURE_EMAILS[k];
@@ -49,7 +62,7 @@ export function buildFeatureEmail(k: FeatureKey) {
       preheader: e.preheader,
       heading: e.subject,
       paragraphs: [...e.paragraphs],
-      button: { label: "Open HubLink Video", url: `${SITE_URL}/dashboard/video` },
+      button: k === "company" ? { label: "Add my company", url: `${SITE_URL}/dashboard?tab=look` } : { label: "Open HubLink Video", url: `${SITE_URL}/dashboard/video` },
     }),
   };
 }
