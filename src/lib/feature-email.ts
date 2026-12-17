@@ -49,10 +49,38 @@ export const FEATURE_EMAILS = {
       "If you get stuck, reply to this and I'll help.",
     ],
   },
+  shoutCory: {
+    name: "Cory",
+    slug: "cory-smith-meade-tractor-of-johnson-city-be3d",
+    subject: "Cory, let your customers brag on you",
+    preheader: "30 seconds from them. You decide if anybody sees it.",
+    paragraphs: [
+      "Hey Cory,",
+      "I'm tired of watching good people get trashed online over something they had no control over. So we built something for your Channel called Shout-outs. There are no stars and no scores.",
+      "Say you got a guy running again the day before he had to cut hay. Text him a link. He films 30 seconds of himself saying how it went, and it comes to you. If you like it, you put it on your Channel. If you don't, nobody ever sees it.",
+      "If he's not happy, there's a button on that same link that says Message them privately. It comes to you and nobody else, so you get the chance to make it right.",
+      "How to get one:\n1. Tap the orange button below and log in\n2. Put in his first name and what you did for him\n3. Hit Get a shout-out\n4. Hit Text it from my phone and send it\n5. When it comes in, watch it and hit Put it on my Channel",
+      "Think of the last customer who shook your hand on the way out and send it to him today. If anything acts funny, reply to this and tell me.",
+    ],
+  },
+  shoutChrystal: {
+    name: "Chrystal",
+    slug: "chrystal-r-crispin-realtor-qyj4",
+    subject: "Chrystal, get your buyers on video at closing",
+    preheader: "30 seconds from them. You decide if anybody sees it.",
+    paragraphs: [
+      "Hey Chrystal,",
+      "I'm tired of watching good people get trashed online over something they had no control over. So we built something for your Channel called Shout-outs. There are no stars and no scores.",
+      "You know that minute after closing when they've got the keys and they can't quit smiling? Text them a link right then. They film 30 seconds on the front porch and it comes to you. If you like it, you put it on your Channel. If you don't, nobody ever sees it.",
+      "If somebody isn't happy, there's a button on that same link that says Message them privately. It comes to you and nobody else, so you get the chance to make it right.",
+      "How to get one:\n1. Tap the orange button below and log in\n2. Put in their first name and what you did for them\n3. Hit Get a shout-out\n4. Hit Text it from my phone and send it\n5. When it comes in, watch it and hit Put it on my Channel",
+      "It doesn't have to wait for your next closing. Send one to somebody you already put in a house. If anything acts funny, reply to this and tell me.",
+    ],
+  },
 } as const;
 
 export type FeatureKey = keyof typeof FEATURE_EMAILS;
-export const featureLabel = (k: FeatureKey) => k === "company" ? "Company name email (Chrystal)" : `Video feature email (${FEATURE_EMAILS[k].name})`;
+export const featureLabel = (k: FeatureKey) => k === "company" ? "Company name email (Chrystal)" : k.startsWith("shout") ? `Shout-outs email (${FEATURE_EMAILS[k].name})` : `Video feature email (${FEATURE_EMAILS[k].name})`;
 
 export function buildFeatureEmail(k: FeatureKey) {
   const e = FEATURE_EMAILS[k];
@@ -62,7 +90,7 @@ export function buildFeatureEmail(k: FeatureKey) {
       preheader: e.preheader,
       heading: e.subject,
       paragraphs: [...e.paragraphs],
-      button: k === "company" ? { label: "Add my company", url: `${SITE_URL}/dashboard?tab=look` } : { label: "Open HubLink Video", url: `${SITE_URL}/dashboard/video` },
+      button: k === "company" ? { label: "Add my company", url: `${SITE_URL}/dashboard?tab=look` } : k.startsWith("shout") ? { label: "Get a shout-out", url: `${SITE_URL}/dashboard/shout-outs` } : { label: "Open HubLink Video", url: `${SITE_URL}/dashboard/video` },
     }),
   };
 }

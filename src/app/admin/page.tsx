@@ -114,7 +114,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <h1>Emails to Cory and Chrystal</h1>
         <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>To Cory and Chrystal, from support@. Send yourself the test first. Each one only goes once.</p>
         {feature && <p className="note ok">{feature}</p>}
-        {([["cory", "Cory: HubLink Video", "Cory"], ["chrystal", "Chrystal: HubLink Video", "Chrystal"], ["company", "Chrystal: add her company", "Chrystal"]] as const).map(([who, title, name]) => (
+        {([["cory", "Cory: HubLink Video", "Cory"], ["chrystal", "Chrystal: HubLink Video", "Chrystal"], ["company", "Chrystal: add her company", "Chrystal"], ["shoutCory", "Cory: Shout-outs", "Cory"], ["shoutChrystal", "Chrystal: Shout-outs", "Chrystal"]] as const).map(([who, title, name]) => (
           <form key={who} action={sendFeature} className="autocard" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
             <input type="hidden" name="who" value={who} />
             <strong style={{ minWidth: 190 }}>{title}</strong>
