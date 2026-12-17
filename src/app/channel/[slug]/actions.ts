@@ -8,6 +8,8 @@ import { renderEmail, requestAlertEmail, requestConfirmEmail, bookingAlertEmail,
 import { SITE_URL } from "@/lib/site";
 import { recordRequestReply } from "@/lib/automation";
 import { sendConsentedSms } from "@/lib/sms";
+import { appointmentIcs, sendViaChannelGmail } from "@/lib/google";
+import { logMessage } from "@/lib/msglog";
 
 const BOOKING_CONSENT_TEXT =
   "I agree to receive text messages about this request from the business and from HubLinkPro on its behalf. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.";
@@ -174,7 +176,21 @@ export async function bookSlot(formData: FormData) {
   const lead = { name, phone, email, service, message };
   if (email) {
     const c = bookingConfirmEmail({ lead, channelName: ch.name, channelPhone: ch.phone, channelUrl: `${SITE_URL}/channel/${encodeURIComponent(slug)}`, when, zone });
-    emailed = await sendEmail({ to: email, subject: c.subject, ...renderEmail(c.parts), log: { channelId: ch.id, label: "Booking confirmation to customer" } });
+    const rendered = renderEmail(c.parts);
+    // If the owner connected Google, send from their own Gmail (with an add-to-calendar file).
+    // Any problem at all falls through to the normal sender below, so the customer always gets it.
+    const viaGmail = await sendViaChannelGmail(ch.id, ch.name, {
+      to: email,
+      subject: c.subject,
+      ...rendered,
+      ics: appointmentIcs({ uid: `booking-${bookingId}`, startIso, minutes: ch.slot_minutes ?? 30, title: `Appointment with ${ch.name}`, description: ch.phone ? `Call ${ch.phone} if anything changes.` : undefined }),
+    });
+    if (viaGmail) {
+      emailed = true;
+      await logMessage({ channelId: ch.id, label: "Booking confirmation to customer (owner's Gmail)", medium: "email", to: email, subject: c.subject, body: rendered.text, ok: true });
+    } else {
+      emailed = await sendEmail({ to: email, subject: c.subject, ...rendered, log: { channelId: ch.id, label: "Booking confirmation to customer" } });
+    }
   }
   await Promise.all([
     sendConsentedSms({

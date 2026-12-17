@@ -19,6 +19,8 @@ import { answerStat } from "@/lib/sos";
 import { isDue, todayIn, type Lead } from "@/lib/crm";
 import DashTabs, { type DashTab } from "@/components/DashTabs";
 import { channelStrength } from "@/lib/starter";
+import { googleConfigured } from "@/lib/google";
+import { disconnectGoogle } from "./google-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your Channel | HubLinkPro" };
@@ -116,6 +118,18 @@ export default async function Dashboard({
     badphone: "Enter a 10-digit US phone number.",
     nonumber: "Your tracking number isn't set up yet, so text-back can't be turned on.",
     nophone: "Add the phone to ring before turning on text-back.",
+    error: "Something went wrong. Try again.",
+  };
+  const gDb = ch && googleConfigured() ? supabaseAdmin() : null;
+  const { data: gConn } = gDb && ch
+    ? await gDb.from("channel_google_connections").select("google_email,last_error").eq("channel_id", ch.id).maybeSingle()
+    : { data: null };
+  const GOOGLE_MSG: Record<string, string> = {
+    connected: "Google is connected. Booking confirmations now go out from your own email.",
+    disconnected: "Google is disconnected. Confirmations go out from HubLinkPro again.",
+    declined: "No problem. Nothing was connected.",
+    noperm: "Google didn't get permission to send. Press Connect again and leave the box for sending email ticked.",
+    off: "Connecting Google isn't turned on yet.",
     error: "Something went wrong. Try again.",
   };
   const ruleByDay = new Map((rules ?? []).map((r) => [r.weekday as number, r]));
@@ -338,6 +352,29 @@ export default async function Dashboard({
                 {leadList.length === 0 ? "Open your leads. Everyone who books, asks, or calls lands there on their own →" : "Open your leads →"}
               </Link>
             </p>
+          </section>
+        )}
+
+        {ch && tab === "schedule" && gDb && (
+          <section id="google" style={{ margin: "8px 0 28px" }}>
+            <h2 className="dsec" style={{ borderTop: 0, paddingTop: 0 }}>Send confirmations from your own email</h2>
+            {sp.google && GOOGLE_MSG[sp.google] && <p className={`note ${sp.google === "connected" || sp.google === "disconnected" ? "ok" : ""}`}>{GOOGLE_MSG[sp.google]}</p>}
+            {gConn ? (
+              <>
+                <p className="lead" style={{ fontSize: 14 }}>
+                  Connected as <strong>{gConn.google_email}</strong>. When a customer books, their confirmation is sent from this address, so replies come straight to you.
+                </p>
+                {gConn.last_error && <p className="note">{gConn.last_error}</p>}
+                <form action={disconnectGoogle}><button className="btn-ghost" type="submit">Disconnect Google</button></form>
+              </>
+            ) : (
+              <>
+                <p className="lead" style={{ fontSize: 14 }}>
+                  Connect your Google account and booking confirmations go to your customers from your own email address. HubLinkPro can only send these emails. It can&apos;t read your inbox, and you can disconnect any time.
+                </p>
+                <a className="btn-primary" href="/api/google/connect">Connect Google</a>
+              </>
+            )}
           </section>
         )}
 
