@@ -47,19 +47,22 @@ export default function BookTime({ slug, name, tz, services, days, selectedDay, 
       ) : (
         <>
           <p style={{ color: "var(--color-mist)", marginTop: 0 }}>Times shown in {tzLabel(tz)} time.</p>
-          <div className="chips" role="list" aria-label="Pick a day">
+          <div className="bt-days" role="list" aria-label="Pick a day">
             {days.slice(0, 14).map((d) => {
               const l = fmtDayLabel(d.key);
+              const [mon, num] = l.md.split(" ");
               const on = day?.key === d.key;
               return (
                 <a
                   key={d.key}
                   role="listitem"
+                  className="bt-day"
                   href={`/channel/${slug}?day=${d.key}#book`}
                   aria-current={on ? "true" : undefined}
-                  style={on ? { background: "var(--color-accent, #fb923c)", color: "#1a1205", fontWeight: 700 } : undefined}
                 >
-                  {l.dow} {l.md}
+                  <span className="bt-dow">{l.dow}</span>
+                  <span className="bt-num">{num}</span>
+                  <span className="bt-mon">{mon}</span>
                 </a>
               );
             })}
@@ -73,19 +76,28 @@ export default function BookTime({ slug, name, tz, services, days, selectedDay, 
               <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
                 <label>Leave this empty<input name="company_site" tabIndex={-1} autoComplete="off" /></label>
               </div>
-              <fieldset style={{ border: 0, padding: 0, margin: "0 0 14px" }}>
-                <legend style={{ fontWeight: 600, marginBottom: 8 }}>Open times</legend>
-                <div className="chips">
-                  {day.slots.map((s) => (
-                    <label key={s} style={{ cursor: "pointer" }}>
-                      <input type="radio" name="slot" value={s} required defaultChecked={selectedSlot === s} style={{ marginRight: 6 }} />
-                      {fmtTime(s, tz)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="field"><label htmlFor="bt-name">Your name</label><input id="bt-name" name="name" required maxLength={120} autoComplete="name" /></div>
-              <div className="field"><label htmlFor="bt-phone">Phone</label><input id="bt-phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" /></div>
+              {[
+                { label: "Morning", items: day.slots.filter((x) => fmtTime(x, tz).endsWith("AM")) },
+                { label: "Afternoon", items: day.slots.filter((x) => !fmtTime(x, tz).endsWith("AM")) },
+              ]
+                .filter((g) => g.items.length > 0)
+                .map((g) => (
+                  <fieldset key={g.label} className="bt-group">
+                    <legend>{g.label}</legend>
+                    <div className="bt-slots">
+                      {g.items.map((s) => (
+                        <label key={s} className="bt-slot">
+                          <input type="radio" name="slot" value={s} required defaultChecked={selectedSlot === s} />
+                          <span>{fmtTime(s, tz)}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
+              <div className="bt-two">
+                <div className="field"><label htmlFor="bt-name">Your name</label><input id="bt-name" name="name" required maxLength={120} autoComplete="name" /></div>
+                <div className="field"><label htmlFor="bt-phone">Phone</label><input id="bt-phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" /></div>
+              </div>
               <div className="field"><label htmlFor="bt-email">Email (for your confirmation)</label><input id="bt-email" name="email" type="email" maxLength={200} autoComplete="email" /></div>
               {services.length > 0 && (
                 <div className="field">
