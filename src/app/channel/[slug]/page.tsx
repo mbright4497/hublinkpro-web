@@ -55,13 +55,18 @@ function embedUrl(raw: string | null): string | null {
   return null;
 }
 
+// Days HubLinkPro's own calendar stays closed (holidays), as local YYYY-MM-DD.
+const HLP_CLOSED_DAYS = new Set(["2026-12-24", "2026-12-25", "2027-01-01"]);
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = await load((await params).slug);
   if (!c) return { title: "HubLinkPro" };
   const net = Array.isArray(c.networks) ? c.networks[0] : c.networks;
   const where = [net?.name, c.city].filter(Boolean);
-  const heading =
-    net?.name && c.city ? `${c.name} — ${net.name} in ${c.city}` : where.length ? `${c.name} — ${where.join(", ")}` : c.name;
+  const ownChannel = c.slug === "hublinkpro";
+  const heading = ownChannel
+    ? "HubLinkPro — a home for local businesses in the Tri-Cities"
+    : net?.name && c.city ? `${c.name} — ${net.name} in ${c.city}` : where.length ? `${c.name} — ${where.join(", ")}` : c.name;
   const description =
     c.tagline ??
     (net?.name && c.city ? `${c.name} is a local ${net.name.toLowerCase()} pro serving ${c.city}. See their work and book direct on HubLinkPro.` : undefined);
@@ -156,7 +161,9 @@ export default async function ChannelPage({
       const k = dayKey(r.slot_start, tz);
       map.set(k, [...(map.get(k) ?? []), r.slot_start]);
     }
-    slotDays = [...map.entries()].map(([key, slots]) => ({ key, slots }));
+    slotDays = [...map.entries()]
+      .filter(([key]) => !(c.slug === "hublinkpro" && HLP_CLOSED_DAYS.has(key)))
+      .map(([key, slots]) => ({ key, slots }));
   }
 
   const requestBlock = (
@@ -215,8 +222,13 @@ export default async function ChannelPage({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={c.logo_url} alt={`${c.name} logo`} className={`chlogo ${c.hero_image_url ? "over" : ""}`} />
         )}
-        <div className="badge">{net?.name ?? "Local business"}{c.city ? ` · ${c.city}` : ""}</div>
+        <div className="badge">{c.slug === "hublinkpro" ? "Local business" : net?.name ?? "Local business"}{c.city ? ` · ${c.city}` : ""}</div>
         <h1>{c.name}</h1>
+        {c.slug === "hublinkpro" && (
+          <p style={{ fontSize: "clamp(20px, 2.4vw, 28px)", fontWeight: 700, lineHeight: 1.25, margin: "0 0 10px", maxWidth: 560 }}>
+            Don&apos;t give customers a business card. Give them a Channel.
+          </p>
+        )}
         {c.tagline && <p className="lead">{c.tagline}</p>}
         {sosAnswer && <p style={{ fontSize: 14, fontWeight: 700, margin: "0 0 14px" }}>Emergency calls: answers in about {sosAnswer} min</p>}
         {(resp.linkSec != null || resp.ownerSec != null) && (
@@ -358,6 +370,7 @@ export default async function ChannelPage({
             booked={sp.booked ?? null}
             emailed={sp.emailed === "1"}
             error={sp.bkerror ?? null}
+            intro={c.slug === "hublinkpro" ? { title: "Book a quick call with HubLinkPro", text: "Own a business? Pick a time and we'll help you set up your free Channel." } : undefined}
           />
         )}
 

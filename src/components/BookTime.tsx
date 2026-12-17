@@ -13,6 +13,7 @@ type Props = {
   booked: string | null; // ISO of a just-booked slot
   emailed: boolean; // a confirmation email really went out
   error: string | null;
+  intro?: { title: string; text: string };
 };
 
 const ERRORS: Record<string, string> = {
@@ -23,7 +24,7 @@ const ERRORS: Record<string, string> = {
   error: "Something went wrong. Please try again.",
 };
 
-export default function BookTime({ slug, name, tz, services, days, selectedDay, selectedSlot, booked, emailed, error }: Props) {
+export default function BookTime({ slug, name, tz, services, days, selectedDay, selectedSlot, booked, emailed, error, intro }: Props) {
   if (booked) {
     return (
       <section id="book" className="bookbox">
@@ -39,7 +40,8 @@ export default function BookTime({ slug, name, tz, services, days, selectedDay, 
 
   return (
     <section id="book" className="bookbox">
-      <h2 style={{ fontSize: 20, marginTop: 0 }}>Book a time</h2>
+      <h2 style={{ fontSize: 20, marginTop: 0 }}>{intro?.title ?? "Book a time"}</h2>
+      {intro && <p style={{ margin: "0 0 10px" }}>{intro.text}</p>}
       {days.length === 0 ? (
         <p style={{ color: "var(--color-mist)" }}>No open times right now. Send a request below and they&apos;ll get back to you.</p>
       ) : (
