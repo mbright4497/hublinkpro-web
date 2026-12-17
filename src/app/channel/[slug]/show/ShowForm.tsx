@@ -9,7 +9,7 @@ const big = { padding: "16px 18px", fontSize: 17, textAlign: "center" as const, 
 const input = { width: "100%", background: "var(--color-ink)", color: "#fff", border: "1px solid var(--color-line)", borderRadius: 8, padding: 12, fontSize: 16 };
 
 // With a slug it goes to that pro. Without one it goes to the next paying pro in line.
-export default function ShowForm({ slug, name: pro = "", logo = null, urgent = false, home = false }: { slug?: string; name?: string; logo?: string | null; urgent?: boolean; home?: boolean }) {
+export default function ShowForm({ slug, name: pro = "", logo = null, urgent = false, home = false, firm = "" }: { slug?: string; name?: string; logo?: string | null; urgent?: boolean; home?: boolean; firm?: string }) {
   const [kind, setKind] = useState("");
   const [zip, setZip] = useState("");
   const [step, setStep] = useState<"film" | "watch" | "you" | "sending" | "sent">("film");
@@ -100,6 +100,7 @@ export default function ShowForm({ slug, name: pro = "", logo = null, urgent = f
         <div>
           <h1 style={{ fontSize: 25, margin: 0, lineHeight: 1.2 }}>{home ? "What's your home worth?" : "Show us the job"}</h1>
           <div style={{ color: "#9fb0ca", fontSize: 14 }}>{slug ? `Goes to ${pro} and nobody else` : "Goes to one local pro. Not ten."}</div>
+          {firm && <div style={{ color: "#9fb0ca", fontSize: 13, marginTop: 2 }}>{firm}</div>}
         </div>
       </div>
 

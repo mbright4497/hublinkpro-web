@@ -243,7 +243,7 @@ export default async function Dashboard({
         {ch && tab === "home" && sp.started && (
           <p className="note ok">Your draft is ready. Check it below, add what is missing, then press Publish.</p>
         )}
-        {ch && tab === "home" && Object.keys((ch.social_links ?? {}) as Record<string, string>).length === 0 && (
+        {ch && tab === "home" && !SOCIALS.some((sc) => (ch.social_links as Record<string, string> | null)?.[sc.key]) && (
           <div className="autocard" style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
             <div>
               <strong>Add your social media</strong><br />
@@ -660,6 +660,10 @@ export default async function Dashboard({
             <div className="field">
               <label>Business name</label>
               <input name="name" required maxLength={100} defaultValue={ch?.name ?? ""} placeholder="Your business name" />
+            </div>
+            <div className="field">
+              <label>Company you work for or own (optional)</label>
+              <input name="company" maxLength={120} defaultValue={(ch?.social_links as Record<string, string> | undefined)?.company ?? ""} placeholder="Your company or brokerage" />
             </div>
             <div className="field">
               <label>Network</label>
