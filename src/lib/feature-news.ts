@@ -24,6 +24,14 @@ export type News = {
 
 export const NEWS: News[] = [
   {
+    id: "quotes",
+    at: "2026-12-17T13:00:00Z",
+    tell: false,
+    subject: "Text a customer a quote with your face on it",
+    paragraphs: ["You can send a quote from your phone now. Put in who it's for, what the job is and how much. If you want, record 20 seconds telling them why.", "They get a link and tap Let's do it, I have a question or Not right now. We email you when they answer, and you can see if they opened it."],
+    button: { label: "Send a quote", path: "/dashboard/quotes" },
+  },
+  {
     id: "job-photos",
     at: "2026-12-17T12:17:39Z",
     tell: true,
