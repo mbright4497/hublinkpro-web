@@ -17,6 +17,7 @@ export type News = {
   id: string; // never reuse or rename: it's how we know who already got it
   at: string; // ISO time it was approved
   tell: boolean;
+  now?: boolean; // Matt said send it now: skips the once-a-week rule for this one
   subject: string; // also the headline
   paragraphs: string[];
   button: { label: string; path: string }; // path on hublinkpro.com, e.g. "/dashboard/shout-outs"
@@ -27,6 +28,7 @@ export const NEWS: News[] = [
     id: "quotes",
     at: "2026-12-17T12:43:55Z",
     tell: true,
+    now: true,
     subject: "Text a customer a quote with your face on it",
     paragraphs: ["You can send a quote from your phone now. Put in who it's for, what the job is and how much. If you want, record 20 seconds telling them why.", "They get a link and tap Let's do it, I have a question or Not right now. We email you when they answer, and you can see if they opened it."],
     button: { label: "Send a quote", path: "/dashboard/quotes" },
@@ -46,8 +48,9 @@ const DAY = 864e5;
 
 // What this member should get right now. Empty means leave them alone.
 export function due(news: News[], joined: number, got: Set<string>, lastSent: number, now: number) {
-  if (now - lastSent < 7 * DAY) return [];
+  const held = now - lastSent < 7 * DAY;
   return news.filter((n) => {
+    if (held && !n.now) return false;
     const at = Date.parse(n.at);
     return n.tell && at <= now && now - at < 30 * DAY && joined < at && !got.has(n.id);
   });
