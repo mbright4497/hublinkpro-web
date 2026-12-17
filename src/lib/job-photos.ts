@@ -32,13 +32,28 @@ async function list(prefix: string) {
   return (data ?? []).filter((o) => o.id).map((o) => o.name);
 }
 
-// The phone re-draws each photo before upload, which drops the GPS location. Refuse anything that still carries it.
+// Drops the Exif/XMP (APP1) and IPTC (APP13) blocks, where GPS location lives. iPhones add an Exif
+// block even to a re-drawn photo, so these are removed rather than refused.
+export function stripMeta(b: Uint8Array) {
+  if (b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) throw new BadPhoto();
+  const keep: Uint8Array[] = [b.subarray(0, 2)];
+  let i = 2;
+  for (;;) {
+    if (i + 4 > b.length || b[i] !== 0xff) throw new BadPhoto();
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; }
+    if (m === 0xda) { keep.push(b.subarray(i)); break; }
+    const end = i + 2 + ((b[i + 2] << 8) | b[i + 3]);
+    if (end < i + 4 || end > b.length) throw new BadPhoto();
+    if (m !== 0xe1 && m !== 0xed) keep.push(b.subarray(i, end));
+    i = end;
+  }
+  return new Uint8Array(Buffer.concat(keep));
+}
+
 async function jpeg(f: File) {
   if (f.size > MAX_BYTES) throw new BadPhoto();
-  const b = new Uint8Array(await f.arrayBuffer());
-  if (b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) throw new BadPhoto();
-  if (Buffer.from(b.subarray(0, 65536)).includes("Exif\0\0")) throw new BadPhoto();
-  return b;
+  return stripMeta(new Uint8Array(await f.arrayBuffer()));
 }
 
 export async function createJob(channelId: number, title: string, after: File, before: File | null) {
