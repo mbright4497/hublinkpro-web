@@ -15,6 +15,8 @@ import BookTime from "@/components/BookTime";
 import { addDays, dayKey } from "@/lib/booking";
 import { requestBooking } from "./actions";
 import { showOn } from "@/lib/show";
+import { shownShouts } from "@/lib/shout";
+import ShoutOuts from "@/components/ShoutOuts";
 import { homeOn } from "@/lib/video-access";
 import { addPortfolioItem } from "@/app/dashboard/actions";
 import { SITE_URL, jsonLd } from "@/lib/site";
@@ -109,6 +111,7 @@ export default async function ChannelPage({
     .order("id");
   const work = (workData ?? []) as WorkItem[];
   const shownVideos = c.status === "live" ? await onPage(c.id) : [];
+  const shouts = c.status === "live" ? await shownShouts(c.id) : [];
   const shareUrl = `https://hublinkpro.com/channel/${c.slug}`;
   const isLive = c.status === "live";
   const sosAnswer = isLive && c.tier === "pro" ? (await answerStat(c.id)).medianMin : null;
@@ -311,6 +314,7 @@ export default async function ChannelPage({
 
         <WorkGallery items={work} name={c.name} heading={c.slug === "hublinkpro" ? "See what HubLinkPro does" : "Our work"} adder={isOwner && user ? { userId: user.id, action: addPortfolioItem } : undefined} />
 
+        <ShoutOuts items={shouts} libraryId={libraryId()} />
         <ChannelVideos ids={shownVideos} libraryId={libraryId()} name={c.name} />
 
         {reels.length > 0 && (
