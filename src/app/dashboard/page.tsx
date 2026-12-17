@@ -234,7 +234,10 @@ export default async function Dashboard({
         )}
 
         {ch && tab === "home" && ch.status === "live" && (
+          <>
+          <p style={{ margin: "0 0 14px" }}><a className="btn-primary" style={{ width: "100%", justifyContent: "center" }} href="/dashboard/job-photos">📸 Job photos</a></p>
           <p style={{ margin: "0 0 14px" }}><a className="btn-primary" style={{ width: "100%", justifyContent: "center" }} href="/dashboard/shout-outs">📣 Get a shout-out</a></p>
+          </>
         )}
         {ch && tab === "home" && (await canUseVideo(user)) && (
           <p style={{ margin: "0 0 16px", display: "flex", gap: 10, flexWrap: "wrap" }}>

@@ -22,7 +22,16 @@ export type News = {
   button: { label: string; path: string }; // path on hublinkpro.com, e.g. "/dashboard/shout-outs"
 };
 
-export const NEWS: News[] = [];
+export const NEWS: News[] = [
+  {
+    id: "job-photos",
+    at: "2026-12-17T12:30:00Z",
+    tell: false,
+    subject: "Show off the job you just finished",
+    paragraphs: ["You can put a before and after on your Channel now. Take the pictures, text the link to your customer, and if you like how it looks, tap once and it's on your page.", "You probably have a few on your phone already. Start with the best one."],
+    button: { label: "Add job photos", path: "/dashboard/job-photos" },
+  },
+];
 
 const LABEL = "Feature news";
 const DAY = 864e5;
