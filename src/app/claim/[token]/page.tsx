@@ -6,7 +6,7 @@ import { loadClaim } from "@/lib/claims";
 import { SOCIALS } from "@/lib/media";
 import { fmtPhone, telHref } from "@/lib/crm";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/supabase/env";
+import { claimPage } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -38,13 +38,13 @@ function Tip({ n, title, children }: { n: number; title: string; children: React
 
 const ghost = { opacity: 0.45, borderStyle: "dashed" as const };
 
-export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function ClaimPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
+  const { e = "" } = await searchParams;
   const claim = await loadClaim((await params).token);
   if (!claim) notFound();
   const c = claim.channel;
 
   const { data: { user } } = await (await supabaseServer()).auth.getUser();
-  const isAdmin = !!user && user.email === ADMIN_EMAIL;
   const services = (c.services ?? []).filter(Boolean);
   const phone = c.phone ? fmtPhone(c.phone) : "";
   const shownSocials = SOCIALS.filter((s) => c.socials[s.key]);
@@ -111,7 +111,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
       {claim.rating != null && (
         <>
           <Tip n={2} title="Your Google rating.">
-            We pulled it in so neighbors see the good word about you before they call.
+            This is what neighbors already see about you on Google. We looked it up for this preview.
           </Tip>
           <p style={{ margin: 0, fontWeight: 700, fontSize: 18 }}>
             {claim.rating.toFixed(1)} ★ on Google{claim.ratingCount ? ` · ${claim.ratingCount} reviews` : ""}
@@ -176,10 +176,26 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           <p style={{ margin: "0 0 16px", color: "var(--color-mist)" }}>
             It is free, there is no card, and it takes about 30 seconds. After you claim it you can change anything on it.
           </p>
-          <button className="btn-primary" type="button" disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "not-allowed" }}>
-            Claim this page
-          </button>
-          {isAdmin && <p className="lead" style={{ fontSize: 13, marginTop: 8 }}>Only you can see this note: the claim button turns on in step 2.</p>}
+          {e && (
+            <p className="note" style={{ marginBottom: 14 }}>
+              {e === "has" && "You already have a page on HubLinkPro, and each login gets one. Sign in with a different email to claim this one, or reply to the message we sent and we will sort it out."}
+              {e === "taken" && "Someone already claimed this page. If that was not you, reply to the message we sent and we will sort it out."}
+              {e === "fail" && "Something went wrong and nothing was changed. Try once more."}
+              {e === "down" && "We could not reach the database. Try again in a minute."}
+            </p>
+          )}
+          {user ? (
+            <form action={claimPage}>
+              <input type="hidden" name="token" value={(await params).token} />
+              <button className="btn-primary" type="submit">Claim this page</button>
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--color-muted)" }}>Signed in as {user.email}. Your page goes live when you press this.</p>
+            </form>
+          ) : (
+            <>
+              <Link className="btn-primary" href={`/login?claim=${(await params).token}`}>Claim this page</Link>
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--color-muted)" }}>You will make a free login first, then come right back here.</p>
+            </>
+          )}
         </section>
       )}
     </main>
