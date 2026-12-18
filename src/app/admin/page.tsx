@@ -6,7 +6,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { testTips, sendTips } from "./tips-actions";
 import { sendFeature } from "./feature-actions";
 import { featureLabel, FEATURE_EMAILS, type FeatureKey } from "@/lib/feature-email";
-import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket } from "./actions";
+import { emailSetup, setChannelStatus, markMessageRead, saveNote, createCode, emailCode, setCodeActive, assignTrackingNumber, setMarketLaunched, assignChannelMarket, makeUnclaimed } from "./actions";
+import { listUnclaimed } from "@/lib/claims";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin | HubLinkPro", robots: { index: false } };
@@ -45,8 +46,8 @@ function missing(s: Signup) {
   return m;
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string; tips?: string; feature?: string }> }) {
-  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "", tips = "", feature = "" } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mailed?: string; why?: string; f?: string; q?: string; code?: string; c?: string; trk?: string; mkt?: string; view?: string; tips?: string; feature?: string; unc?: string }> }) {
+  const { mailed = "", why = "", f = "all", q = "", code: codeMsg = "", c: newCode = "", trk = "", mkt = "", view = "", tips = "", feature = "", unc = "" } = await searchParams;
   // HQ opens one section at a time (?view=signups). No view = the whole admin page, as before.
   const show = (k: string) => !view || view === k;
   const supabase = await supabaseServer();
@@ -69,6 +70,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     .select("id,name,email,message,source_path,read,created_at")
     .order("created_at", { ascending: false })
     .limit(50);
+  const [{ data: uncNetworks }, unclaimed] = await Promise.all([supabase.from("networks").select("id,name").order("display_order"), listUnclaimed()]);
   const { data: codes } = await supabase.from("promo_codes").select("id,code,label,months,max_uses,uses,expires_at,active").order("id", { ascending: false });
   const { data: tracked } = await supabase.from("channels").select("slug,name,tracking_number,forward_to,missed_call_text").not("tracking_number", "is", null).order("name");
   const [{ data: markets }, { data: mkChannels }, { data: waitlist }] = await Promise.all([
@@ -222,6 +224,29 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ))}
         {!(codes ?? []).length && <p className="lead" style={{ fontSize: 14 }}>No codes yet.</p>}
 
+        </section>
+        <section hidden={!show("unclaimed")}>
+        <h1 style={{ marginTop: 32 }}>Unclaimed pages</h1>
+        <p className="lead" style={{ fontSize: 14, marginTop: 0 }}>A page built before the owner asks. It stays private and is only visible at its own claim link. Make one for yourself first to see how it looks.</p>
+        {unc === "made" && <p className="note ok">Page made. Open its private link below.</p>}
+        {unc === "error" && <p className="note">Couldn&apos;t make the page.{why ? ` ${why}` : ""}</p>}
+        <form action={makeUnclaimed} className="autocard" style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", marginBottom: 12 }}>
+          <div className="field"><label htmlFor="u-name">Business name</label><input id="u-name" name="name" maxLength={100} required /></div>
+          <div className="field"><label htmlFor="u-net">Category</label><select id="u-net" name="network_id" required defaultValue="">{[<option key="" value="" disabled>Pick one</option>, ...(uncNetworks ?? []).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)]}</select></div>
+          <div className="field"><label htmlFor="u-city">City</label><input id="u-city" name="city" maxLength={60} required /></div>
+          <div className="field"><label htmlFor="u-phone">Phone</label><input id="u-phone" name="phone" maxLength={30} required /></div>
+          <div className="field"><label htmlFor="u-svc">Services (commas)</label><input id="u-svc" name="services" /></div>
+          <div className="field"><label htmlFor="u-rating">Google rating (optional)</label><input id="u-rating" name="rating" type="number" step="0.1" min={1} max={5} /></div>
+          <div className="field"><label htmlFor="u-count">Number of reviews (optional)</label><input id="u-count" name="rating_count" type="number" min={1} /></div>
+          <div style={{ display: "flex", alignItems: "end", marginBottom: 14 }}><button className="btn-primary" type="submit">Make page</button></div>
+        </form>
+        {unclaimed.map((u) => (
+          <div key={u.id} className="autocard" style={{ marginBottom: 8, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+            <div><strong>{u.name}</strong><span className="statuspill" style={{ marginLeft: 8 }}>{u.claimedAt ? "claimed" : "waiting"}</span><br /><span style={{ color: "var(--color-muted)", fontSize: 13 }}>{u.city ?? ""} · {u.source ?? "unknown"} · {fmt(u.createdAt)}</span></div>
+            <a className="btn-ghost" href={`/claim/${u.token}`} target="_blank" rel="noopener noreferrer">Open private link</a>
+          </div>
+        ))}
+        {!unclaimed.length && <p className="lead" style={{ fontSize: 14 }}>None yet.</p>}
         </section>
         <section hidden={!show("markets")}>
         <h1 id="markets" style={{ marginTop: 32 }}>Markets</h1>

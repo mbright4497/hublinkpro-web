@@ -6,6 +6,7 @@ import { randomInt } from "node:crypto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { toE164 } from "@/lib/twilio";
+import { createUnclaimedChannel } from "@/lib/claims";
 
 export async function setChannelStatus(formData: FormData) {
   const supabase = await supabaseServer();
@@ -164,4 +165,26 @@ export async function emailSetup(formData: FormData) {
   const { subject, parts } = setupEmail({ name: first || undefined, channelName: ch.status === "pending" ? ch.name : undefined, codeMonths: months });
   const r = await sendEmailDetailed({ to, replyTo: SUPPORT_EMAIL, subject, ...renderEmail(parts), log: { label: "Setup email", channelId: id, userId: ch.owner_id } });
   redirect(r.ok ? "/admin?view=signups&mailed=sent" : `/admin?view=signups&mailed=failed&why=${encodeURIComponent(r.error ?? "unknown")}`);
+}
+
+// Make a private, unclaimed page (admin only). Used to test the claim flow on yourself before any real business gets a link.
+export async function makeUnclaimed(formData: FormData) {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || user.email !== ADMIN_EMAIL) redirect("/");
+  const rating = Number(formData.get("rating"));
+  const count = Number(formData.get("rating_count"));
+  const r = await createUnclaimedChannel({
+    name: String(formData.get("name") ?? ""),
+    networkId: Number(formData.get("network_id")) || 0,
+    city: String(formData.get("city") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    services: String(formData.get("services") ?? ""),
+    rating: rating > 0 ? rating : null,
+    ratingCount: count > 0 ? count : null,
+    source: "admin_test",
+  });
+  revalidatePath("/admin");
+  if (!r.ok) redirect(`/admin?view=unclaimed&unc=error&why=${encodeURIComponent(r.error.slice(0, 160))}`);
+  redirect("/admin?view=unclaimed&unc=made");
 }
