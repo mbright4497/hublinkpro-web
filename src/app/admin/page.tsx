@@ -238,6 +238,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <div className="field"><label htmlFor="u-svc">Services (commas)</label><input id="u-svc" name="services" /></div>
           <div className="field"><label htmlFor="u-rating">Google rating (optional)</label><input id="u-rating" name="rating" type="number" step="0.1" min={1} max={5} /></div>
           <div className="field"><label htmlFor="u-count">Number of reviews (optional)</label><input id="u-count" name="rating_count" type="number" min={1} /></div>
+          <div className="field"><label htmlFor="u-web">Website (https, optional)</label><input id="u-web" name="website" type="url" /></div>
+          <div className="field"><label htmlFor="u-fb">Facebook link (optional)</label><input id="u-fb" name="facebook" type="url" /></div>
+          <div className="field"><label htmlFor="u-ig">Instagram link (optional)</label><input id="u-ig" name="instagram" type="url" /></div>
+          <div className="field"><label htmlFor="u-yt">YouTube link (optional)</label><input id="u-yt" name="youtube" type="url" /></div>
           <div style={{ display: "flex", alignItems: "end", marginBottom: 14 }}><button className="btn-primary" type="submit">Make page</button></div>
         </form>
         {unclaimed.map((u) => (

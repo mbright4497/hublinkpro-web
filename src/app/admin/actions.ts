@@ -182,6 +182,12 @@ export async function makeUnclaimed(formData: FormData) {
     services: String(formData.get("services") ?? ""),
     rating: rating > 0 ? rating : null,
     ratingCount: count > 0 ? count : null,
+    website: String(formData.get("website") ?? ""),
+    socials: {
+      facebook: String(formData.get("facebook") ?? ""),
+      instagram: String(formData.get("instagram") ?? ""),
+      youtube: String(formData.get("youtube") ?? ""),
+    },
     source: "admin_test",
   });
   revalidatePath("/admin");
