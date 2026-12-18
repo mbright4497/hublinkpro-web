@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // Private or utility areas: never useful in search results.
-        disallow: ["/admin", "/dashboard", "/api/", "/auth/", "/login", "/reset-password", "/m/"],
+        disallow: ["/admin", "/dashboard", "/api/", "/auth/", "/login", "/reset-password", "/m/", "/claim/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
