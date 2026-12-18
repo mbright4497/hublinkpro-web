@@ -6,7 +6,7 @@
 alter table public.channels alter column owner_id drop not null;
 
 create table if not exists public.channel_claims (
-  channel_id bigint primary key references public.channels(id) on delete cascade,
+  channel_id integer primary key references public.channels(id) on delete cascade,
   token text not null unique,
   source text,              -- where the page came from, e.g. 'admin_test' or 'hq_prospect'
   source_ref text,          -- the record id in that source
