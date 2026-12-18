@@ -14,11 +14,16 @@ export default function Login() {
   const [status, setStatus] = useState<"idle" | "working" | "sent" | "confirm" | "error">("idle");
   const [msg, setMsg] = useState("");
   const [failedLink, setFailedLink] = useState(false);
+  // Coming from a private claim link: after login, land back on that page so the owner can press Claim.
+  const [claim, setClaim] = useState("");
+  const dest = claim ? `/claim/${claim}` : "/dashboard";
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setMode(q.get("mode") === "signin" ? "signin" : "build");
     setFailedLink(q.has("error"));
+    const c = q.get("claim") ?? "";
+    setClaim(/^[A-Za-z0-9_-]{24,64}$/.test(c) ? c : "");
   }, []);
 
   function go(m: Mode) {
@@ -57,7 +62,7 @@ export default function Login() {
       if (error) {
         setMsg(friendly(error.message));
         setStatus("error");
-      } else window.location.assign("/dashboard");
+      } else window.location.assign(dest);
       return;
     }
 
@@ -70,13 +75,13 @@ export default function Login() {
     const { data, error } = await sb.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback${claim ? `?next=${encodeURIComponent(dest)}` : ""}` },
     });
     if (error) {
       setMsg(friendly(error.message));
       setStatus("error");
     } else if (data.session) {
-      window.location.assign("/dashboard");
+      window.location.assign(dest);
     } else if (data.user && data.user.identities && data.user.identities.length === 0) {
       setMsg("That email already has a Channel. Sign in instead.");
       setStatus("error");
@@ -85,9 +90,11 @@ export default function Login() {
     }
   }
 
-  const title = mode === "signin" ? "Sign in to your Channel" : mode === "forgot" ? "Reset your password" : "Build your Channel";
+  const title = claim && mode !== "forgot" ? (mode === "signin" ? "Sign in to claim your page" : "Make your login to claim your page") : mode === "signin" ? "Sign in to your Channel" : mode === "forgot" ? "Reset your password" : "Build your Channel";
   const lead =
-    mode === "signin"
+    claim && mode === "build"
+      ? "Free, no card, about 30 seconds. Make your login, and we take you right back to your page so you can press Claim."
+      : mode === "signin"
       ? "Enter your email and password."
       : mode === "forgot"
         ? "Enter your email and we'll send you a link to set a new password."
