@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseServices, starterCopy } from "@/lib/starter";
+import { SOCIALS, hostMatches } from "@/lib/media";
 
 // Unclaimed pages. A Channel with no owner, kept as a private draft, shown only at /claim/<token>.
 // Everything here uses the service key, so it is server-only and the caller must already be trusted (admin or a signed batch).
@@ -19,6 +20,8 @@ export type UnclaimedInput = {
   services: string; // comma separated, same as the quick start form
   rating?: number | null;
   ratingCount?: number | null;
+  website?: string | null;
+  socials?: Record<string, string>; // facebook, instagram, youtube ... only kept when the link really is that site
   source: string;
   sourceRef?: string | null;
 };
@@ -39,6 +42,14 @@ export async function createUnclaimedChannel(
   const rating = input.rating != null && input.rating >= 1 && input.rating <= 5 ? Math.round(input.rating * 10) / 10 : null;
   const ratingCount = rating != null && input.ratingCount != null && input.ratingCount > 0 ? Math.floor(input.ratingCount) : null;
 
+  const social_links: Record<string, string> = {};
+  for (const sc of SOCIALS) {
+    const v = input.socials?.[sc.key]?.trim();
+    if (v && /^https:\/\//i.test(v) && v.length <= 300 && hostMatches(v, sc.hosts)) social_links[sc.key] = v;
+  }
+  const site = input.website?.trim();
+  const website = site && /^https:\/\//i.test(site) && site.length <= 300 ? site : null;
+
   const copy = starterCopy({ name, services, city });
   const slug = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
   const { data: made, error } = await db
@@ -53,6 +64,8 @@ export async function createUnclaimedChannel(
       phone,
       tagline: copy.tagline,
       description: copy.description,
+      social_links,
+      website,
       status: "draft", // never "pending": pending pages go live on first visit
     })
     .select("id")
@@ -85,6 +98,8 @@ export type ClaimView = {
     name: string;
     city: string | null;
     phone: string | null;
+    website: string | null;
+    socials: Record<string, string>;
     services: string[] | null;
     tagline: string | null;
     description: string | null;
@@ -101,7 +116,7 @@ export async function loadClaim(token: string): Promise<ClaimView | null> {
   if (!db) return null;
   const { data } = await db
     .from("channel_claims")
-    .select("token,claimed_at,google_rating,google_rating_count,channels(id,name,city,phone,services,tagline,description,hero_image_url,logo_url,networks(name))")
+    .select("token,claimed_at,google_rating,google_rating_count,channels(id,name,city,phone,website,social_links,services,tagline,description,hero_image_url,logo_url,networks(name))")
     .eq("token", token)
     .maybeSingle();
   if (!data) return null;
@@ -118,6 +133,8 @@ export async function loadClaim(token: string): Promise<ClaimView | null> {
       name: ch.name,
       city: ch.city,
       phone: ch.phone,
+      website: ch.website ?? null,
+      socials: (ch.social_links as Record<string, string> | null) ?? {},
       services: ch.services,
       tagline: ch.tagline,
       description: ch.description,
