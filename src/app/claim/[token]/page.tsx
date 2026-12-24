@@ -230,7 +230,7 @@ export default async function ClaimPage({ params, searchParams }: { params: Prom
             <form action={claimPage}>
               <input type="hidden" name="token" value={(await params).token} />
               <button className="btn-primary" type="submit">Claim this page</button>
-              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--color-muted)" }}>Signed in as {user.email}. Your page goes live when you press this.</p>
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--color-muted)" }}>Signed in as {user.email}. Your page goes live after you confirm your email and we review it.</p>
             </form>
           ) : (
             <>

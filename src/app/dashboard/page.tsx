@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { saveChannel, quickStart, publishChannel, signOut, setRequestStatus, addPortfolioItem, deletePortfolioItem, redeemCode, saveAvailability, cancelBooking, saveCalls, saveSos, sosArrived, sosDone, truckGoLive, truckGoOffline } from "./actions";
+import { saveChannel, quickStart, publishChannel, resendListingLink, signOut, setRequestStatus, addPortfolioItem, deletePortfolioItem, redeemCode, saveAvailability, cancelBooking, saveCalls, saveSos, sosArrived, sosDone, truckGoLive, truckGoOffline } from "./actions";
 import { SLOT_LENGTHS, TIMEZONES, WEEKDAYS, fmtWhen } from "@/lib/booking";
 import MediaField from "@/components/MediaField";
 import WorkAddForm from "@/components/WorkAddForm";
@@ -39,7 +39,7 @@ const ERRORS: Record<string, string> = {
 };
 const STATUS_TEXT: Record<string, string> = {
   draft: "Draft — only you can see it",
-  pending: "Publishing",
+  pending: "Waiting for review",
   live: "Live on HubLinkPro",
   paused: "Paused — not visible to the public",
 };
@@ -208,7 +208,7 @@ export default async function Dashboard({
           <section className="publishcard">
             <h2>Your Channel isn&apos;t live yet</h2>
             <p>
-              Right now only you can see it. When it looks good, press <b>Publish my Channel</b> and it&apos;s live.
+              Right now only you can see it. When it looks good, press <b>Publish my Channel</b> and we&apos;ll review it.
               You can keep editing any time.
             </p>
             <ul className="pubcheck">
@@ -234,8 +234,14 @@ export default async function Dashboard({
         )}
         {sp.submitted && (
           <p className="note ok">
-            {ch?.status === "live" ? <>You&apos;re live. Send your link to anybody. You can keep editing any time.</> : <>Got it. Your Channel is publishing now.</>}
+            {ch?.status === "live" ? <>You&apos;re live. Send your link to anybody. You can keep editing any time.</> : <>Got it. Check your email and press the confirm button. We review your page before it goes live.</>}
           </p>
+        )}
+        {ch?.status === "pending" && (
+          <form action={resendListingLink} style={{ margin: "0 0 14px" }}>
+            <button className="btn-ghost" type="submit">Send my confirm email again</button>
+            {sp.sent && <p style={{ fontSize: 13, marginTop: 8 }}>Check your inbox. It can take a couple of minutes.</p>}
+          </form>
         )}
         {ch && (
           <p className="statuspill">
@@ -683,8 +689,8 @@ export default async function Dashboard({
               <input name="phone" type="tel" required maxLength={30} placeholder="(423) 555-1234" />
             </div>
             <MediaField name="hero_image_url" kind="hero" userId={user.id} label="5. A photo of your work" help="Take one with your phone. A wide photo of your best job or your crew works best. You can skip it for now." />
-            <button className="btn-primary" type="submit">Build my Channel and go live</button>
-            <p style={{ fontSize: 13, marginTop: 10 }}>It goes live as soon as you hit this. You can change anything afterward.</p>
+            <button className="btn-primary" type="submit">Build my Channel</button>
+            <p style={{ fontSize: 13, marginTop: 10 }}>We review it before it goes live. You can change anything afterward.</p>
             <p style={{ fontSize: 13, marginTop: 14 }}>
               <Link href="/dashboard?full=1" style={{ color: "var(--color-brand2)" }}>Prefer the full form? →</Link>
             </p>
