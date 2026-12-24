@@ -98,7 +98,7 @@ export default function Login() {
       ? "Enter your email and password."
       : mode === "forgot"
         ? "Enter your email and we'll send you a link to set a new password."
-        : "Free, and it takes about five minutes. 1) Make your login. 2) Add your name, what you do, and a logo. 3) Press Publish my Channel and we put you live.";
+        : "Free, and it takes about five minutes. 1) Make your login. 2) Add your name, what you do, and a logo. 3) Press Publish my Channel, confirm your email, and we review it.";
 
   return (
     <>

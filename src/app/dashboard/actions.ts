@@ -12,7 +12,7 @@ import { bgAllowed } from "@/lib/background";
 import { SOS_CATEGORIES } from "@/lib/sos-categories";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseServices, starterCopy } from "@/lib/starter";
-import { publishPending, refreshPublicPages } from "@/lib/autopublish";
+import { submitForReview, resendConfirmLink, refreshPublicPages } from "@/lib/autopublish";
 
 const SMS_CONSENT_TEXT =
   "I agree to receive text messages from HubLinkPro about my Channel, my leads, and my account. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.";
@@ -118,7 +118,7 @@ export async function saveChannel(formData: FormData) {
       ? { sms_consent: true, sms_consent_text: SMS_CONSENT_TEXT, sms_consent_at: new Date().toISOString() }
       : {};
 
-  // Saving is publishing: once there's a name and a category, a draft goes live. Nobody has to find a second button.
+  // Saving is submitting: once there's a name and a category, a draft goes to review. Nobody has to find a second button.
   const wantsReview = intent === "submit" || !!fields.network_id;
   const status = wantsReview && (!current || current.status === "draft") ? "pending" : undefined;
 
@@ -157,15 +157,15 @@ export async function saveChannel(formData: FormData) {
     }).catch((e) => console.error("[HLP-INTAKE] webhook error", String(e)));
   }
 
-  if (status === "pending" && publishId) await publishPending({ id: publishId });
+  if (status === "pending" && publishId) await submitForReview(publishId);
 
   revalidatePath("/"); // the homepage poster shows this Channel's logo
   revalidatePath("/channel", "layout");
   redirect(status === "pending" ? "/dashboard?submitted=1" : "/dashboard?saved=1");
 }
 
-// Quick start: five answers become a live Channel. Copy is a plain template built only from what the owner typed.
-// It goes live right away; the owner adds to it afterward and Matt can pause it.
+// Quick start: five answers become a Channel waiting for review. Copy is a plain template built only from what the owner typed.
+// It goes live once the owner's email is confirmed and Matt approves it.
 export async function quickStart(formData: FormData) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
@@ -199,7 +199,7 @@ export async function quickStart(formData: FormData) {
   }).select("id").single();
   if (error) redirect("/dashboard?error=save");
 
-  await publishPending({ id: made.id });
+  await submitForReview(made.id);
   refreshPublicPages();
   revalidatePath("/dashboard");
   redirect("/dashboard?tab=home&submitted=1");
@@ -217,10 +217,18 @@ export async function publishChannel() {
   if (!ch.name?.trim() || !ch.network_id) redirect("/dashboard?tab=look&error=publish");
   const { error } = await supabase.from("channels").update({ status: "pending" }).eq("id", ch.id);
   if (error) redirect("/dashboard?error=save");
-  await publishPending({ id: ch.id });
+  await submitForReview(ch.id);
   refreshPublicPages();
   revalidatePath("/dashboard");
   redirect("/dashboard?submitted=1");
+}
+
+export async function resendListingLink() {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  await resendConfirmLink(user.id);
+  redirect("/dashboard?sent=1");
 }
 
 export async function signOut() {

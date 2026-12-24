@@ -1,3 +1,4 @@
+import { emailConfirmed } from "@/lib/autopublish";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -56,6 +57,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   const { data: signupData } = await supabase.rpc("admin_signups");
   const signups = (signupData ?? []) as Signup[];
+  // For pages waiting on approval, show whether the owner pressed the confirm button in their email.
+  const confirmed = new Set<string>();
+  const adminDb = supabaseAdmin();
+  if (adminDb) {
+    await Promise.all(signups.filter((s) => s.status === "pending").map(async (s) => {
+      const { data } = await adminDb.auth.admin.getUserById(s.user_id);
+      if (data.user && emailConfirmed(data.user)) confirmed.add(s.user_id);
+    }));
+  }
   const counts: Record<string, number> = { all: signups.length };
   for (const s of signups) counts[bucket(s)] = (counts[bucket(s)] ?? 0) + 1;
   const needle = q.trim().toLowerCase();
@@ -346,6 +356,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <p>
                 <a href={`mailto:${s.email}`}>{s.email}</a>{s.phone ? <> · <a href={`tel:${s.phone}`}>{s.phone}</a></> : null}
                 <br />{s.network_name ?? "No Network"} · {s.city ?? "no city"} · SMS consent: {s.sms_consent ? "yes" : "no"}
+                {s.status === "pending" && <><br /><b>{confirmed.has(s.user_id) ? "Email confirmed" : "Email NOT confirmed"}</b></>}
                 <br />Signed up {fmt(s.signed_up_at)} · Last sign-in {fmt(s.last_sign_in_at)}
                 {miss.length > 0 && <><br />Missing: {miss.join(", ")}</>}
               </p>

@@ -66,7 +66,7 @@ export async function createUnclaimedChannel(
       description: copy.description,
       social_links,
       website,
-      status: "draft", // never "pending": pending pages go live on first visit
+      status: "draft", // stays private until claimed
     })
     .select("id")
     .single();
