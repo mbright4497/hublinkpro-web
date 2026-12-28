@@ -16,12 +16,14 @@ export default function Login() {
   const [failedLink, setFailedLink] = useState(false);
   // Coming from a private claim link: after login, land back on that page so the owner can press Claim.
   const [claim, setClaim] = useState("");
+  const [why, setWhy] = useState("");
   const dest = claim ? `/claim/${claim}` : "/dashboard";
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setMode(q.get("mode") === "signin" ? "signin" : "build");
     setFailedLink(q.has("error"));
+    setWhy((q.get("why") ?? "").slice(0, 120));
     const c = q.get("claim") ?? "";
     setClaim(/^[A-Za-z0-9_-]{24,64}$/.test(c) ? c : "");
   }, []);
@@ -129,7 +131,7 @@ export default function Login() {
         <h1>{title}</h1>
         <p className="lead">{lead}</p>
         {failedLink && status === "idle" && (
-          <p className="note">That link expired or was already used. Sign in below, or use “Forgot password?” for a new one.</p>
+          <p className="note">That link expired or was already used. Sign in below, or use “Forgot password?” for a new one.{why ? ` (Detail: ${why})` : ""}</p>
         )}
         {status === "sent" || status === "confirm" ? (
           <div className="autocard" style={{ borderColor: "var(--color-brand)" }}>

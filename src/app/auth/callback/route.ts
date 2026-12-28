@@ -14,10 +14,17 @@ export async function GET(req: Request) {
 
   const supabase = await supabaseServer();
   let failed = true;
+  // Short reason, shown on the login page so a failed sign-in can be diagnosed.
+  let why = searchParams.get("error_description") || searchParams.get("error") || (code || token_hash ? "" : "no_code");
   if (code) {
-    failed = !!(await supabase.auth.exchangeCodeForSession(code)).error;
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    failed = !!error;
+    if (error) why = error.message;
   } else if (token_hash && type) {
-    failed = !!(await supabase.auth.verifyOtp({ type, token_hash })).error;
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+    failed = !!error;
+    if (error) why = error.message;
   }
-  return NextResponse.redirect(`${origin}${failed ? "/login?error=1" : next}`);
+  const q = `error=1${why ? `&why=${encodeURIComponent(why.slice(0, 120))}` : ""}`;
+  return NextResponse.redirect(`${origin}${failed ? `/login?${q}` : next}`);
 }
