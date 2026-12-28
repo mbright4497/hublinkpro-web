@@ -286,6 +286,7 @@ export default async function MarketHome({ market }: { market: Market }) {
         </div>
         <div className="col">
           <h4>Businesses</h4>
+          <Link href="/find-your-page">Is your business already here?</Link>
           <Link href="/list-your-business">Claim your neighborhood slot</Link>
           <Link href="/list-your-business">List a food truck — free</Link>
           <Link href="/channel/hublinkpro">See a live Channel</Link>
