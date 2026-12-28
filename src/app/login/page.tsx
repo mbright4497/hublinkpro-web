@@ -26,6 +26,21 @@ export default function Login() {
     setClaim(/^[A-Za-z0-9_-]{24,64}$/.test(c) ? c : "");
   }, []);
 
+  // Hidden until NEXT_PUBLIC_GOOGLE_SIGNIN=true is set in Vercel (after the Google provider is on in Supabase).
+  const googleOn = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "true";
+  async function withGoogle() {
+    setStatus("working");
+    setMsg("");
+    const { error } = await supabaseBrowser().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(dest)}` },
+    });
+    if (error) {
+      setMsg("Google sign-in isn't available right now. Use your email below.");
+      setStatus("error");
+    }
+  }
+
   function go(m: Mode) {
     setMode(m);
     setStatus("idle");
@@ -128,6 +143,14 @@ export default function Login() {
           </div>
         ) : (
           <form onSubmit={onSubmit}>
+            {googleOn && mode !== "forgot" && (
+              <>
+                <button type="button" className="btn-ghost" onClick={withGoogle} disabled={status === "working"} style={{ width: "100%", marginBottom: 14 }}>
+                  Continue with Google
+                </button>
+                <p style={{ color: "var(--color-muted)", fontSize: 13, margin: "0 0 14px", textAlign: "center" }}>or use your email</p>
+              </>
+            )}
             <div className="field">
               <label>Email</label>
               <input
