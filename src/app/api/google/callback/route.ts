@@ -17,21 +17,22 @@ export async function GET(req: Request) {
   if (url.searchParams.get("error")) return back("declined");
   const code = url.searchParams.get("code");
   const st = readState(url.searchParams.get("state") ?? "");
-  if (!code || !st) return back("error");
+  if (!code || !st) return back("e_state");
 
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.id !== st.userId) return back("error");
+  if (!user || user.id !== st.userId) return back("e_user");
   const { data: ch } = await supabase.from("channels").select("id").eq("id", st.channelId).eq("owner_id", user.id).maybeSingle();
-  if (!ch) return back("error");
+  if (!ch) return back("e_channel");
 
   const tok = await exchangeCode(code);
   const email = emailFromIdToken(tok?.id_token);
-  if (!tok?.refresh_token || !email) return back("error");
+  if (!tok) return back("e_token");
+  if (!tok.refresh_token || !email) return back("e_refresh");
   if (!String(tok.scope ?? "").includes("gmail.send")) return back("noperm");
 
   const db = supabaseAdmin();
-  if (!db) return back("error");
+  if (!db) return back("e_db");
   const now = new Date().toISOString();
   const { error } = await db.from("channel_google_connections").upsert({
     channel_id: ch.id,
@@ -43,5 +44,6 @@ export async function GET(req: Request) {
     connected_at: now,
     updated_at: now,
   });
-  return back(error ? "error" : "connected");
+  if (error) console.error("google connect save failed", error.code, error.message);
+  return back(error ? "e_save" : "connected");
 }

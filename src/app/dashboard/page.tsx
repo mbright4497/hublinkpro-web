@@ -131,6 +131,13 @@ export default async function Dashboard({
     noperm: "Google didn't get permission to send. Press Connect again and leave the box for sending email ticked.",
     off: "Connecting Google isn't turned on yet.",
     error: "Something went wrong. Try again.",
+    e_state: "Something went wrong (the connect link expired or was altered). Try again.",
+    e_user: "Something went wrong (you were signed out partway). Sign in and try again.",
+    e_channel: "Something went wrong (that Channel isn't on this account). Try again.",
+    e_token: "Something went wrong (Google wouldn't hand over the keys). Try again.",
+    e_refresh: "Something went wrong (Google sent no long-term permission). Try again.",
+    e_db: "Something went wrong on our side (database). Try again.",
+    e_save: "Something went wrong on our side (couldn't save the connection). Try again.",
   };
   const ruleByDay = new Map((rules ?? []).map((r) => [r.weekday as number, r]));
   const CAL_MSG: Record<string, string> = {
