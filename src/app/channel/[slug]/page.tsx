@@ -25,7 +25,6 @@ import { SITE_URL, jsonLd } from "@/lib/site";
 import ChannelChat from "@/components/ChannelChat";
 import LegalFooter from "@/components/LegalFooter";
 import { chatEnabled } from "@/lib/chat";
-import { publishPending } from "@/lib/autopublish";
 import { answerStat } from "@/lib/sos";
 import { responseBadge, fmtSeconds } from "@/lib/automation";
 
@@ -94,9 +93,7 @@ export default async function ChannelPage({
 }) {
   const sp = await searchParams;
   const slug = (await params).slug;
-  let c = await load(slug);
-  // Anyone still waiting from the old approval step goes live on first visit.
-  if ((!c || c.status === "pending") && (await publishPending({ slug }))) c = await load(slug);
+  const c = await load(slug);
   if (!c) notFound();
   const { data: { user } } = await (await supabaseServer()).auth.getUser();
   const isOwner = !!user && user.id === c.owner_id;

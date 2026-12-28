@@ -4,11 +4,11 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isClaimToken } from "@/lib/claims";
-import { publishPending, refreshPublicPages } from "@/lib/autopublish";
+import { submitForReview, refreshPublicPages } from "@/lib/autopublish";
 
 // The owner presses Claim. The link is single use: the first signed-in owner to press it gets the page.
 // Order matters: take the claim first (one atomic update that only works while it is still open), then hand over the
-// page, then publish. If handing over fails, the claim is put back so the link still works.
+// page, then send it to review. If handing over fails, the claim is put back so the link still works.
 export async function claimPage(formData: FormData) {
   const token = String(formData.get("token") ?? "");
   if (!isClaimToken(token)) redirect("/");
@@ -35,7 +35,7 @@ export async function claimPage(formData: FormData) {
 
   const { data: moved, error } = await db
     .from("channels")
-    .update({ owner_id: user.id, status: "pending" }) // pending, then publishPending makes it live like a normal Channel
+    .update({ owner_id: user.id, status: "pending" }) // waits for review like any new Channel
     .eq("id", taken.channel_id)
     .is("owner_id", null)
     .select("id")
@@ -45,7 +45,7 @@ export async function claimPage(formData: FormData) {
     return back("fail");
   }
 
-  await publishPending({ id: moved.id });
+  await submitForReview(moved.id);
   refreshPublicPages();
   redirect("/dashboard?tab=home&submitted=1");
 }
