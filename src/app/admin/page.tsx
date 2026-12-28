@@ -257,7 +257,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {unclaimed.map((u) => (
           <div key={u.id} className="autocard" style={{ marginBottom: 8, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
             <div><strong>{u.name}</strong><span className="statuspill" style={{ marginLeft: 8 }}>{u.claimedAt ? "claimed" : "waiting"}</span><br /><span style={{ color: "var(--color-muted)", fontSize: 13 }}>{u.city ?? ""} · {u.source ?? "unknown"} · {fmt(u.createdAt)}</span></div>
-            <a className="btn-ghost" href={`/claim/${u.token}`} target="_blank" rel="noopener noreferrer">Open private link</a>
+            <span style={{ display: "flex", gap: 8 }}><a className="btn-ghost" href={`/claim/${u.token}`} target="_blank" rel="noopener noreferrer">Open private link</a> {!u.claimedAt && <a className="btn-ghost" href={`/claim/${u.token}/qr`} target="_blank" rel="noopener noreferrer">QR for walk-in</a>}</span>
           </div>
         ))}
         {!unclaimed.length && <p className="lead" style={{ fontSize: 14 }}>None yet.</p>}
