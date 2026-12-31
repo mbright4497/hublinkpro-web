@@ -7,6 +7,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { SOCIALS, reel } from "@/lib/media";
 import { youtubeVideoEmbed, youtubeChannelEmbed } from "@/lib/youtube";
 import ShareChannel from "@/components/ShareChannel";
+import InstallApp from "@/components/InstallApp";
 import ChannelVideos from "@/components/ChannelVideos";
 import { onPage } from "@/lib/video-extras";
 import { libraryId } from "@/lib/bunny";
@@ -81,6 +82,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: c.hero_image_url ?? c.logo_url ? [c.hero_image_url ?? c.logo_url] : undefined,
     },
     robots: c.status === "live" ? undefined : { index: false },
+    // Each live Channel installs as its own app, with its own name and icon.
+    ...(c.status === "live"
+      ? {
+          manifest: `/channel/${c.slug}/manifest.webmanifest`,
+          appleWebApp: { capable: true, title: c.name.slice(0, 30), statusBarStyle: "black-translucent" as const },
+          icons: { apple: `/channel/${c.slug}/app-icon/180` },
+        }
+      : {}),
   };
 }
 
@@ -409,6 +418,7 @@ export default async function ChannelPage({
               <p style={{ color: "var(--color-mist)", margin: "0 0 14px" }}>Send this Channel to a neighbor, or save it to your contacts, or print the QR code for a truck window, yard sign, or business card.</p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <ShareChannel url={shareUrl} name={c.name} />
+                <InstallApp name={c.name} />
                 <a href={`/channel/${c.slug}/vcard`} className="btn-ghost">👤 Save to contacts</a>
                 <a href={`/channel/${c.slug}/qr?download=1`} className="btn-ghost">⬇ Download QR</a>
               </div>
