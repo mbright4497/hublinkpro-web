@@ -1,6 +1,6 @@
 import { emailConfirmed } from "@/lib/autopublish";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/supabase/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -53,7 +53,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const show = (k: string) => !view || view === k;
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== ADMIN_EMAIL) notFound();
+  if (!user) redirect(`/login?mode=signin&next=${encodeURIComponent(`/admin${f && f !== "all" ? `?f=${f}` : ""}`)}`);
+  if (user.email !== ADMIN_EMAIL) notFound();
 
   const { data: signupData } = await supabase.rpc("admin_signups");
   const signups = (signupData ?? []) as Signup[];
