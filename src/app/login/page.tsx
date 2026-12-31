@@ -17,7 +17,8 @@ export default function Login() {
   // Coming from a private claim link: after login, land back on that page so the owner can press Claim.
   const [claim, setClaim] = useState("");
   const [why, setWhy] = useState("");
-  const dest = claim ? `/claim/${claim}` : "/dashboard";
+  const [next, setNext] = useState("");
+  const dest = claim ? `/claim/${claim}` : next || "/dashboard";
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -26,6 +27,8 @@ export default function Login() {
     setWhy((q.get("why") ?? "").slice(0, 120));
     const c = q.get("claim") ?? "";
     setClaim(/^[A-Za-z0-9_-]{24,64}$/.test(c) ? c : "");
+    const n = q.get("next") ?? "";
+    setNext(/^\/admin(\?[A-Za-z0-9=&_-]*)?$/.test(n) ? n : ""); // only ever back to Admin
   }, []);
 
   // Hidden until NEXT_PUBLIC_GOOGLE_SIGNIN=true is set in Vercel (after the Google provider is on in Supabase).
